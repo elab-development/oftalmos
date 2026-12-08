@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminStatsController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandController;
@@ -32,6 +33,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/appointments', [AppointmentController::class, 'index']);
         Route::post('/appointments/phone', [AppointmentController::class, 'storePhone']);
         Route::patch('/appointments/{appointment}/status', [AppointmentController::class, 'updateStatus']);
+        Route::get('/admin/stats', [AdminStatsController::class, 'index']);
     });
 
     Route::middleware('role:ADMIN')->group(function () {
