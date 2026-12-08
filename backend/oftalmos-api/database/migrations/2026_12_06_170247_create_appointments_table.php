@@ -26,7 +26,6 @@ return new class extends Migration
             $table->date('date');
             $table->time('time');
 
-            $table->enum('source', ['online', 'phone']);
             $table->enum('status', [
                 'pending',
                 'confirmed',
