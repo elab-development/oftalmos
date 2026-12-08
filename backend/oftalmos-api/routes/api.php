@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\CategoryController;
@@ -14,11 +15,24 @@ Route::apiResource('services', ServiceController::class)->only(['index', 'show']
 Route::apiResource('categories', CategoryController::class)->only(['index', 'show']);
 Route::apiResource('brands', BrandController::class)->only(['index', 'show']);
 Route::apiResource('frames', FrameController::class)->only(['index', 'show']);
+Route::get('/appointments/available-slots', [AppointmentController::class, 'availableSlots']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
     Route::put('/profile', [AuthController::class, 'updateProfile']);
+
+    Route::middleware('role:PATIENT')->group(function () {
+        Route::post('/appointments', [AppointmentController::class, 'store']);
+        Route::get('/my/appointments', [AppointmentController::class, 'mine']);
+        Route::patch('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel']);
+    });
+
+    Route::middleware('role:EMPLOYEE,ADMIN')->group(function () {
+        Route::get('/appointments', [AppointmentController::class, 'index']);
+        Route::post('/appointments/phone', [AppointmentController::class, 'storePhone']);
+        Route::patch('/appointments/{appointment}/status', [AppointmentController::class, 'updateStatus']);
+    });
 
     Route::middleware('role:ADMIN')->group(function () {
         Route::apiResource('services', ServiceController::class)->except(['index', 'show']);
