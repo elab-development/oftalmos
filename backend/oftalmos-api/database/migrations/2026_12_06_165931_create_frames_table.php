@@ -20,19 +20,12 @@ return new class extends Migration
                 ->constrained('brands')
                 ->restrictOnDelete();
 
-            $table->foreignId('created_by')
-                ->nullable()
-                ->constrained('users')
-                ->nullOnDelete();
-
-            $table->string('model_code', 50)->unique();
             $table->string('name', 150);
             $table->string('shape', 50);
             $table->string('material', 50);
             $table->string('color', 50);
             $table->enum('gender', ['male', 'female', 'unisex', 'kids']);
-            $table->decimal('price_from', 10, 2);
-            $table->decimal('price_to', 10, 2);
+            $table->decimal('price', 10, 2);
             $table->text('description')->nullable();
             $table->string('image_path', 255)->nullable();
             $table->boolean('is_available')->default(true);
