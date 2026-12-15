@@ -5,9 +5,9 @@ import { DataTable, type Column } from '../components/DataTable'
 import { Input } from '../components/Input'
 import { Modal } from '../components/Modal'
 import { StatusBadge } from '../components/StatusBadge'
-import type { AuditLog, Doctor, Frame, Service } from '../types/models'
+import type { AdminStats, Brand, Category, Frame, Service, User } from '../types/models'
 
-type AdminTab = 'services' | 'frames' | 'doctors' | 'audit'
+type AdminTab = 'services' | 'frames' | 'users'
 
 interface ServiceFormState {
   id?: number
@@ -20,26 +20,19 @@ interface ServiceFormState {
 
 interface FrameFormState {
   id?: number
-  brand: string
-  model: string
+  brand_id: string
+  category_id: string
+  model_code: string
+  name: string
+  shape: string
   material: string
-  frame_type: string
+  color: string
   gender: string
   price_from: string
   price_to: string
   description: string
-  image_url: string
-  is_active: boolean
-}
-
-interface DoctorFormState {
-  id?: number
-  first_name: string
-  last_name: string
-  specialization: string
-  bio: string
-  image_url: string
-  is_active: boolean
+  is_available: boolean
+  imageFile: File | null
 }
 
 const emptyServiceForm: ServiceFormState = {
@@ -51,25 +44,19 @@ const emptyServiceForm: ServiceFormState = {
 }
 
 const emptyFrameForm: FrameFormState = {
-  brand: '',
-  model: '',
+  brand_id: '',
+  category_id: '',
+  model_code: '',
+  name: '',
+  shape: '',
   material: '',
-  frame_type: '',
+  color: '',
   gender: 'unisex',
   price_from: '',
   price_to: '',
   description: '',
-  image_url: '',
-  is_active: true,
-}
-
-const emptyDoctorForm: DoctorFormState = {
-  first_name: '',
-  last_name: '',
-  specialization: '',
-  bio: '',
-  image_url: '',
-  is_active: true,
+  is_available: true,
+  imageFile: null,
 }
 
 export function AdminDashboard() {
@@ -78,10 +65,17 @@ export function AdminDashboard() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
+  const [stats, setStats] = useState<AdminStats>({
+    appointments_today: 0,
+    appointments_pending: 0,
+    online_this_month: 0,
+    frames_total: 0,
+  })
   const [services, setServices] = useState<Service[]>([])
   const [frames, setFrames] = useState<Frame[]>([])
-  const [doctors, setDoctors] = useState<Doctor[]>([])
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
+  const [brands, setBrands] = useState<Brand[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
+  const [users, setUsers] = useState<User[]>([])
 
   const [serviceModalOpen, setServiceModalOpen] = useState(false)
   const [serviceForm, setServiceForm] = useState<ServiceFormState>(emptyServiceForm)
@@ -91,21 +85,22 @@ export function AdminDashboard() {
   const [frameForm, setFrameForm] = useState<FrameFormState>(emptyFrameForm)
   const [savingFrame, setSavingFrame] = useState(false)
 
-  const [doctorModalOpen, setDoctorModalOpen] = useState(false)
-  const [doctorForm, setDoctorForm] = useState<DoctorFormState>(emptyDoctorForm)
-  const [savingDoctor, setSavingDoctor] = useState(false)
-
   const loadAllData = async () => {
     setLoading(true)
     setError('')
     try {
-      const [srvRes, frmRes, docRes, audRes] = await Promise.allSettled([
+      const [statsRes, srvRes, frmRes, brdRes, catRes, usrRes] = await Promise.allSettled([
+        api.get('/admin/stats'),
         api.get('/services'),
         api.get('/frames'),
-        api.get('/doctors'),
-        api.get('/audit-logs'),
+        api.get('/brands'),
+        api.get('/categories'),
+        api.get('/users'),
       ])
 
+      if (statsRes.status === 'fulfilled' && statsRes.value.data) {
+        setStats(statsRes.value.data)
+      }
       if (srvRes.status === 'fulfilled') {
         const d = srvRes.value.data
         setServices(Array.isArray(d) ? d : d.data ?? [])
@@ -114,13 +109,17 @@ export function AdminDashboard() {
         const d = frmRes.value.data
         setFrames(Array.isArray(d) ? d : d.data ?? [])
       }
-      if (docRes.status === 'fulfilled') {
-        const d = docRes.value.data
-        setDoctors(Array.isArray(d) ? d : d.data ?? [])
+      if (brdRes.status === 'fulfilled') {
+        const d = brdRes.value.data
+        setBrands(Array.isArray(d) ? d : d.data ?? [])
       }
-      if (audRes.status === 'fulfilled') {
-        const d = audRes.value.data
-        setAuditLogs(Array.isArray(d) ? d : d.data ?? [])
+      if (catRes.status === 'fulfilled') {
+        const d = catRes.value.data
+        setCategories(Array.isArray(d) ? d : d.data ?? [])
+      }
+      if (usrRes.status === 'fulfilled') {
+        const d = usrRes.value.data
+        setUsers(Array.isArray(d) ? d : d.data ?? [])
       }
     } catch {
       setError('Nije moguće učitati podatke za administraciju.')
@@ -168,16 +167,17 @@ export function AdminDashboard() {
         is_active: serviceForm.is_active,
       }
       if (serviceForm.id) {
-        await api.put(`/services/${serviceForm.id}`, payload)
-        setMessage('Usluga je ažurirana.')
+        const res = await api.put(`/services/${serviceForm.id}`, payload)
+        setMessage(res.data?.message || 'Sistem je zapamtio izmene usluge.')
       } else {
-        await api.post('/services', payload)
-        setMessage('Nova usluga je dodata.')
+        const res = await api.post('/services', payload)
+        setMessage(res.data?.message || 'Sistem je zapamtio uslugu.')
       }
       setServiceModalOpen(false)
       await loadAllData()
-    } catch {
-      setError('Čuvanje usluge nije uspelo.')
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } }
+      setError(apiErr.response?.data?.message || 'Čuvanje usluge nije uspelo.')
     } finally {
       setSavingService(false)
     }
@@ -187,32 +187,40 @@ export function AdminDashboard() {
     setError('')
     setMessage('')
     try {
-      await api.delete(`/services/${id}`)
-      setMessage('Usluga je obrisana.')
+      const res = await api.delete(`/services/${id}`)
+      setMessage(res.data?.message || 'Sistem je obrisao uslugu.')
       await loadAllData()
-    } catch {
-      setError('Brisanje usluge nije uspelo.')
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } }
+      setError(apiErr.response?.data?.message || 'Brisanje usluge nije uspelo.')
     }
   }
 
   const openCreateFrame = () => {
-    setFrameForm(emptyFrameForm)
+    setFrameForm({
+      ...emptyFrameForm,
+      brand_id: brands[0] ? String(brands[0].id) : '',
+      category_id: categories[0] ? String(categories[0].id) : '',
+    })
     setFrameModalOpen(true)
   }
 
   const openEditFrame = (frm: Frame) => {
     setFrameForm({
       id: frm.id,
-      brand: frm.brand,
-      model: frm.model,
-      material: frm.material,
-      frame_type: frm.frame_type,
+      brand_id: frm.brand_id ? String(frm.brand_id) : '',
+      category_id: frm.category_id ? String(frm.category_id) : '',
+      model_code: frm.model_code ?? '',
+      name: frm.name,
+      shape: frm.shape ?? '',
+      material: frm.material ?? '',
+      color: frm.color ?? '',
       gender: frm.gender || 'unisex',
       price_from: String(frm.price_from),
       price_to: String(frm.price_to),
       description: frm.description ?? '',
-      image_url: frm.image_url ?? '',
-      is_active: Boolean(frm.is_active),
+      is_available: Boolean(frm.is_available),
+      imageFile: null,
     })
     setFrameModalOpen(true)
   }
@@ -221,35 +229,42 @@ export function AdminDashboard() {
     e.preventDefault()
     setError('')
     setMessage('')
-    if (!frameForm.brand.trim() || !frameForm.model.trim()) {
-      setError('Brend i model okvira su obavezni.')
+    if (!frameForm.name.trim() || !frameForm.brand_id || !frameForm.category_id) {
+      setError('Naziv, brend i kategorija okvira su obavezni.')
       return
     }
     setSavingFrame(true)
     try {
-      const payload = {
-        brand: frameForm.brand.trim(),
-        model: frameForm.model.trim(),
-        material: frameForm.material.trim(),
-        frame_type: frameForm.frame_type.trim(),
-        gender: frameForm.gender,
-        price_from: Number(frameForm.price_from) || 0,
-        price_to: Number(frameForm.price_to) || 0,
-        description: frameForm.description.trim() || null,
-        image_url: frameForm.image_url.trim() || null,
-        is_active: frameForm.is_active,
+      const formData = new FormData()
+      formData.append('brand_id', frameForm.brand_id)
+      formData.append('category_id', frameForm.category_id)
+      formData.append('name', frameForm.name.trim())
+      if (frameForm.model_code.trim()) formData.append('model_code', frameForm.model_code.trim())
+      if (frameForm.shape.trim()) formData.append('shape', frameForm.shape.trim())
+      if (frameForm.material.trim()) formData.append('material', frameForm.material.trim())
+      if (frameForm.color.trim()) formData.append('color', frameForm.color.trim())
+      formData.append('gender', frameForm.gender)
+      formData.append('price_from', String(Number(frameForm.price_from) || 0))
+      formData.append('price_to', String(Number(frameForm.price_to) || 0))
+      if (frameForm.description.trim()) formData.append('description', frameForm.description.trim())
+      formData.append('is_available', frameForm.is_available ? '1' : '0')
+      if (frameForm.imageFile) {
+        formData.append('image', frameForm.imageFile)
       }
+
       if (frameForm.id) {
-        await api.put(`/frames/${frameForm.id}`, payload)
-        setMessage('Okvir je ažuriran.')
+        formData.append('_method', 'PUT')
+        const res = await api.post(`/frames/${frameForm.id}`, formData)
+        setMessage(res.data?.message || 'Sistem je zapamtio izmene okvira.')
       } else {
-        await api.post('/frames', payload)
-        setMessage('Novi okvir je dodat.')
+        const res = await api.post('/frames', formData)
+        setMessage(res.data?.message || 'Sistem je zapamtio okvir.')
       }
       setFrameModalOpen(false)
       await loadAllData()
-    } catch {
-      setError('Čuvanje okvira nije uspelo.')
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } }
+      setError(apiErr.response?.data?.message || 'Čuvanje okvira nije uspelo.')
     } finally {
       setSavingFrame(false)
     }
@@ -259,75 +274,38 @@ export function AdminDashboard() {
     setError('')
     setMessage('')
     try {
-      await api.delete(`/frames/${id}`)
-      setMessage('Okvir je obrisan.')
+      const res = await api.delete(`/frames/${id}`)
+      setMessage(res.data?.message || 'Sistem je obrisao okvir.')
       await loadAllData()
-    } catch {
-      setError('Brisanje okvira nije uspelo.')
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } }
+      setError(apiErr.response?.data?.message || 'Brisanje okvira nije uspelo.')
     }
   }
 
-  const openCreateDoctor = () => {
-    setDoctorForm(emptyDoctorForm)
-    setDoctorModalOpen(true)
-  }
-
-  const openEditDoctor = (doc: Doctor) => {
-    setDoctorForm({
-      id: doc.id,
-      first_name: doc.first_name,
-      last_name: doc.last_name,
-      specialization: doc.specialization ?? '',
-      bio: doc.bio ?? '',
-      image_url: doc.image_url ?? '',
-      is_active: Boolean(doc.is_active),
-    })
-    setDoctorModalOpen(true)
-  }
-
-  const handleSaveDoctor = async (e: FormEvent) => {
-    e.preventDefault()
-    setError('')
-    setMessage('')
-    if (!doctorForm.first_name.trim() || !doctorForm.last_name.trim()) {
-      setError('Ime i prezime lekara su obavezni.')
-      return
-    }
-    setSavingDoctor(true)
-    try {
-      const payload = {
-        first_name: doctorForm.first_name.trim(),
-        last_name: doctorForm.last_name.trim(),
-        specialization: doctorForm.specialization.trim() || null,
-        bio: doctorForm.bio.trim() || null,
-        image_url: doctorForm.image_url.trim() || null,
-        is_active: doctorForm.is_active,
-      }
-      if (doctorForm.id) {
-        await api.put(`/doctors/${doctorForm.id}`, payload)
-        setMessage('Podaci o lekaru su ažurirani.')
-      } else {
-        await api.post('/doctors', payload)
-        setMessage('Novi lekar je dodat.')
-      }
-      setDoctorModalOpen(false)
-      await loadAllData()
-    } catch {
-      setError('Čuvanje lekara nije uspelo.')
-    } finally {
-      setSavingDoctor(false)
-    }
-  }
-
-  const handleDeleteDoctor = async (id: number) => {
+  const handleRoleChange = async (userId: number, role: 'PATIENT' | 'EMPLOYEE' | 'ADMIN') => {
     setError('')
     setMessage('')
     try {
-      await api.delete(`/doctors/${id}`)
-      setMessage('Lekar je obrisan.')
+      const res = await api.patch(`/users/${userId}/role`, { role })
+      setMessage(res.data?.message || 'Uloga korisnika je promenjena.')
       await loadAllData()
-    } catch {
-      setError('Brisanje lekara nije uspelo.')
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } }
+      setError(apiErr.response?.data?.message || 'Promena uloge nije uspela.')
+    }
+  }
+
+  const handleDeleteUser = async (userId: number) => {
+    setError('')
+    setMessage('')
+    try {
+      const res = await api.delete(`/users/${userId}`)
+      setMessage(res.data?.message || 'Korisnik je obrisan.')
+      await loadAllData()
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } }
+      setError(apiErr.response?.data?.message || 'Brisanje korisnika nije uspelo.')
     }
   }
 
@@ -346,7 +324,7 @@ export function AdminDashboard() {
     },
     {
       header: 'Status',
-      render: (item) => <StatusBadge status={Boolean(item.is_active)} />,
+      render: (item) => <StatusBadge status={item.is_active ? 'Aktivna' : 'Neaktivna'} />,
     },
     {
       header: 'Akcije',
@@ -365,16 +343,18 @@ export function AdminDashboard() {
 
   const frameColumns: Column<Frame>[] = [
     {
-      header: 'Brend i model',
+      header: 'Brend i naziv',
       render: (item) => (
         <span className="font-medium text-slate-900">
-          {item.brand} — {item.model}
+          {item.brand?.name ? `${item.brand.name} — ` : ''}
+          {item.name}
         </span>
       ),
     },
     {
-      header: 'Tip i materijal',
-      render: (item) => `${item.frame_type} • ${item.material}`,
+      header: 'Kategorija i materijal',
+      render: (item) =>
+        `${item.category?.name || '—'} • ${item.material || '—'}`,
     },
     {
       header: 'Cena',
@@ -382,8 +362,8 @@ export function AdminDashboard() {
         `${Number(item.price_from).toLocaleString('sr-RS')} – ${Number(item.price_to).toLocaleString('sr-RS')} RSD`,
     },
     {
-      header: 'Status',
-      render: (item) => <StatusBadge status={Boolean(item.is_active)} />,
+      header: 'Dostupnost',
+      render: (item) => <StatusBadge status={item.is_available ? 'Dostupan' : 'Nedostupan'} />,
     },
     {
       header: 'Akcije',
@@ -400,64 +380,43 @@ export function AdminDashboard() {
     },
   ]
 
-  const doctorColumns: Column<Doctor>[] = [
+  const userColumns: Column<User>[] = [
     {
-      header: 'Lekar',
+      header: 'Korisnik',
       render: (item) => (
         <span className="font-medium text-slate-900">
-          Dr {item.first_name} {item.last_name}
+          {item.first_name} {item.last_name}
         </span>
       ),
     },
     {
-      header: 'Specijalizacija',
-      render: (item) => item.specialization || '—',
+      header: 'E-mail',
+      render: (item) => item.email,
     },
     {
-      header: 'Status',
-      render: (item) => <StatusBadge status={Boolean(item.is_active)} />,
+      header: 'Uloga',
+      render: (item) => (
+        <select
+          aria-label={`Uloga za ${item.email}`}
+          value={item.role?.name || 'PATIENT'}
+          onChange={(e) =>
+            handleRoleChange(item.id, e.target.value as 'PATIENT' | 'EMPLOYEE' | 'ADMIN')
+          }
+          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+        >
+          <option value="PATIENT">PATIENT</option>
+          <option value="EMPLOYEE">EMPLOYEE</option>
+          <option value="ADMIN">ADMIN</option>
+        </select>
+      ),
     },
     {
       header: 'Akcije',
       render: (item) => (
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => openEditDoctor(item)}>
-            Izmeni
-          </Button>
-          <Button variant="danger" onClick={() => handleDeleteDoctor(item.id)}>
-            Obriši
-          </Button>
-        </div>
+        <Button variant="danger" onClick={() => handleDeleteUser(item.id)}>
+          Obriši
+        </Button>
       ),
-    },
-  ]
-
-  const auditColumns: Column<AuditLog>[] = [
-    {
-      header: 'Vreme',
-      render: (item) => item.created_at?.replace('T', ' ').slice(0, 19) || '—',
-    },
-    {
-      header: 'Korisnik',
-      render: (item) =>
-        item.user
-          ? `${item.user.first_name} ${item.user.last_name} (${item.user.email})`
-          : item.user_id
-            ? `Korisnik #${item.user_id}`
-            : 'Sistem',
-    },
-    {
-      header: 'Akcija',
-      render: (item) => <span className="font-medium text-slate-900">{item.action}</span>,
-    },
-    {
-      header: 'Entitet',
-      render: (item) =>
-        item.entity_id ? `${item.entity_type} #${item.entity_id}` : item.entity_type,
-    },
-    {
-      header: 'Opis',
-      render: (item) => item.description || '—',
     },
   ]
 
@@ -466,26 +425,26 @@ export function AdminDashboard() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Administratorski panel</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Upravljanje uslugama, katalogom okvira, lekarima i evidencijom aktivnosti.
+          Pregled statistike, upravljanje uslugama, okvirima i korisničkim nalozima.
         </p>
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-500">Usluge</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{services.length}</p>
+          <p className="text-xs font-medium uppercase text-slate-500">Termina danas</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{stats.appointments_today}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-500">Okviri</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{frames.length}</p>
+          <p className="text-xs font-medium uppercase text-slate-500">Na čekanju</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{stats.appointments_pending}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-500">Lekari</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{doctors.length}</p>
+          <p className="text-xs font-medium uppercase text-slate-500">Online ovog meseca</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{stats.online_this_month}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-500">Dnevnik aktivnosti</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{auditLogs.length}</p>
+          <p className="text-xs font-medium uppercase text-slate-500">Ukupno okvira</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">{stats.frames_total}</p>
         </div>
       </div>
 
@@ -526,25 +485,14 @@ export function AdminDashboard() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('doctors')}
+            onClick={() => setActiveTab('users')}
             className={`rounded-lg px-4 py-2 text-sm font-medium ${
-              activeTab === 'doctors'
+              activeTab === 'users'
                 ? 'bg-teal-700 text-white'
                 : 'bg-white text-slate-700 hover:bg-slate-100'
             }`}
           >
-            Lekari
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('audit')}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
-              activeTab === 'audit'
-                ? 'bg-teal-700 text-white'
-                : 'bg-white text-slate-700 hover:bg-slate-100'
-            }`}
-          >
-            Dnevnik aktivnosti
+            Korisnici
           </button>
         </div>
 
@@ -553,9 +501,6 @@ export function AdminDashboard() {
         )}
         {activeTab === 'frames' && (
           <Button onClick={openCreateFrame}>+ Dodaj okvir</Button>
-        )}
-        {activeTab === 'doctors' && (
-          <Button onClick={openCreateDoctor}>+ Dodaj lekara</Button>
         )}
       </div>
 
@@ -581,21 +526,12 @@ export function AdminDashboard() {
             />
           )}
 
-          {activeTab === 'doctors' && (
+          {activeTab === 'users' && (
             <DataTable
-              columns={doctorColumns}
-              data={doctors}
+              columns={userColumns}
+              data={users}
               keyExtractor={(item) => item.id}
-              emptyMessage="Nema unetih lekara."
-            />
-          )}
-
-          {activeTab === 'audit' && (
-            <DataTable
-              columns={auditColumns}
-              data={auditLogs}
-              keyExtractor={(item) => item.id}
-              emptyMessage="Nema zapisa u dnevniku aktivnosti."
+              emptyMessage="Nema korisnika."
             />
           )}
         </>
@@ -659,28 +595,77 @@ export function AdminDashboard() {
       >
         <form onSubmit={handleSaveFrame} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="admin-frame-brand" className="text-sm font-medium text-slate-700">
+                Brend *
+              </label>
+              <select
+                id="admin-frame-brand"
+                value={frameForm.brand_id}
+                onChange={(e) => setFrameForm({ ...frameForm, brand_id: e.target.value })}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+              >
+                <option value="">Izaberite brend</option>
+                {brands.map((b) => (
+                  <option key={b.id} value={String(b.id)}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label htmlFor="admin-frame-category" className="text-sm font-medium text-slate-700">
+                Kategorija *
+              </label>
+              <select
+                id="admin-frame-category"
+                value={frameForm.category_id}
+                onChange={(e) => setFrameForm({ ...frameForm, category_id: e.target.value })}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+              >
+                <option value="">Izaberite kategoriju</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={String(c.id)}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
             <Input
-              label="Brend *"
-              value={frameForm.brand}
-              onChange={(e) => setFrameForm({ ...frameForm, brand: e.target.value })}
+              label="Naziv modela *"
+              value={frameForm.name}
+              onChange={(e) => setFrameForm({ ...frameForm, name: e.target.value })}
             />
             <Input
-              label="Model *"
-              value={frameForm.model}
-              onChange={(e) => setFrameForm({ ...frameForm, model: e.target.value })}
+              label="Šifra modela"
+              value={frameForm.model_code}
+              onChange={(e) => setFrameForm({ ...frameForm, model_code: e.target.value })}
             />
           </div>
+
           <div className="grid gap-3 sm:grid-cols-3">
+            <Input
+              label="Oblik"
+              value={frameForm.shape}
+              onChange={(e) => setFrameForm({ ...frameForm, shape: e.target.value })}
+            />
             <Input
               label="Materijal"
               value={frameForm.material}
               onChange={(e) => setFrameForm({ ...frameForm, material: e.target.value })}
             />
             <Input
-              label="Tip okvira"
-              value={frameForm.frame_type}
-              onChange={(e) => setFrameForm({ ...frameForm, frame_type: e.target.value })}
+              label="Boja"
+              value={frameForm.color}
+              onChange={(e) => setFrameForm({ ...frameForm, color: e.target.value })}
             />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
             <div className="flex flex-col gap-1">
               <label htmlFor="admin-frame-gender" className="text-sm font-medium text-slate-700">
                 Pol
@@ -696,8 +681,6 @@ export function AdminDashboard() {
                 <option value="female">Ženski</option>
               </select>
             </div>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
             <Input
               label="Cena od (RSD)"
               type="number"
@@ -711,81 +694,42 @@ export function AdminDashboard() {
               onChange={(e) => setFrameForm({ ...frameForm, price_to: e.target.value })}
             />
           </div>
-          <Input
-            label="URL fotografije"
-            value={frameForm.image_url}
-            onChange={(e) => setFrameForm({ ...frameForm, image_url: e.target.value })}
-          />
+
+          <div className="flex flex-col gap-1">
+            <label htmlFor="admin-frame-image" className="text-sm font-medium text-slate-700">
+              Fotografija okvira
+            </label>
+            <input
+              id="admin-frame-image"
+              type="file"
+              accept="image/*"
+              onChange={(e) =>
+                setFrameForm({ ...frameForm, imageFile: e.target.files?.[0] ?? null })
+              }
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+            />
+          </div>
+
           <Input
             label="Opis"
             value={frameForm.description}
             onChange={(e) => setFrameForm({ ...frameForm, description: e.target.value })}
           />
+
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"
-              checked={frameForm.is_active}
-              onChange={(e) => setFrameForm({ ...frameForm, is_active: e.target.checked })}
+              checked={frameForm.is_available}
+              onChange={(e) => setFrameForm({ ...frameForm, is_available: e.target.checked })}
             />
-            Aktivan okvir
+            Dostupan u katalogu
           </label>
+
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="secondary" onClick={() => setFrameModalOpen(false)}>
               Otkaži
             </Button>
             <Button type="submit" loading={savingFrame}>
-              Sačuvaj
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      <Modal
-        isOpen={doctorModalOpen}
-        title={doctorForm.id ? 'Izmena podataka lekara' : 'Novi lekar'}
-        onClose={() => setDoctorModalOpen(false)}
-      >
-        <form onSubmit={handleSaveDoctor} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Input
-              label="Ime *"
-              value={doctorForm.first_name}
-              onChange={(e) => setDoctorForm({ ...doctorForm, first_name: e.target.value })}
-            />
-            <Input
-              label="Prezime *"
-              value={doctorForm.last_name}
-              onChange={(e) => setDoctorForm({ ...doctorForm, last_name: e.target.value })}
-            />
-          </div>
-          <Input
-            label="Specijalizacija"
-            value={doctorForm.specialization}
-            onChange={(e) => setDoctorForm({ ...doctorForm, specialization: e.target.value })}
-          />
-          <Input
-            label="URL fotografije"
-            value={doctorForm.image_url}
-            onChange={(e) => setDoctorForm({ ...doctorForm, image_url: e.target.value })}
-          />
-          <Input
-            label="Biografija"
-            value={doctorForm.bio}
-            onChange={(e) => setDoctorForm({ ...doctorForm, bio: e.target.value })}
-          />
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={doctorForm.is_active}
-              onChange={(e) => setDoctorForm({ ...doctorForm, is_active: e.target.checked })}
-            />
-            Aktivan lekar
-          </label>
-          <div className="flex justify-end gap-3 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setDoctorModalOpen(false)}>
-              Otkaži
-            </Button>
-            <Button type="submit" loading={savingDoctor}>
               Sačuvaj
             </Button>
           </div>
