@@ -1,21 +1,38 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import api from '../api/axios'
 import { Button } from '../components/Button'
 import { Input } from '../components/Input'
-import type { Doctor, Service } from '../types/models'
+import { useAuth } from '../context/AuthContext'
+import type { Service } from '../types/models'
+
+interface LocationState {
+  serviceId?: number
+}
+
+function getTodayDateString(): string {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 export function Booking() {
+  const location = useLocation()
   const navigate = useNavigate()
+  const { user } = useAuth()
+
+  const initialServiceId = (location.state as LocationState | null)?.serviceId
 
   const [services, setServices] = useState<Service[]>([])
-  const [doctors, setDoctors] = useState<Doctor[]>([])
-  const [serviceId, setServiceId] = useState('')
-  const [doctorId, setDoctorId] = useState('')
+  const [serviceId, setServiceId] = useState(initialServiceId ? String(initialServiceId) : '')
   const [date, setDate] = useState('')
   const [slots, setSlots] = useState<string[]>([])
   const [selectedSlot, setSelectedSlot] = useState('')
-  const [notes, setNotes] = useState('')
+  const [contactName, setContactName] = useState('')
+  const [contactPhone, setContactPhone] = useState('')
+  const [note, setNote] = useState('')
 
   const [loadingInitial, setLoadingInitial] = useState(true)
   const [loadingSlots, setLoadingSlots] = useState(false)
@@ -24,22 +41,25 @@ export function Booking() {
   const [slotsError, setSlotsError] = useState('')
 
   useEffect(() => {
-    setLoadingInitial(true)
-    Promise.all([api.get('/services'), api.get('/doctors')])
-      .then(([servicesRes, doctorsRes]) => {
-        const servicesList: Service[] = Array.isArray(servicesRes.data)
-          ? servicesRes.data
-          : servicesRes.data.data ?? []
-        const doctorsList: Doctor[] = Array.isArray(doctorsRes.data)
-          ? doctorsRes.data
-          : doctorsRes.data.data ?? []
+    if (user) {
+      setContactName((prev) => prev || `${user.first_name} ${user.last_name}`.trim())
+      setContactPhone((prev) => prev || user.phone || '')
+    }
+  }, [user])
 
+  useEffect(() => {
+    setLoadingInitial(true)
+    api
+      .get('/services')
+      .then((res) => {
+        const servicesList: Service[] = Array.isArray(res.data)
+          ? res.data
+          : res.data.data ?? []
         setServices(servicesList.filter((s) => s.is_active !== false))
-        setDoctors(doctorsList.filter((d) => d.is_active !== false))
         setError('')
       })
       .catch(() => {
-        setError('Nije moguće učitati podatke za zakazivanje.')
+        setError('Nije moguće učitati usluge za zakazivanje.')
       })
       .finally(() => {
         setLoadingInitial(false)
@@ -51,7 +71,7 @@ export function Booking() {
     setSlots([])
     setSlotsError('')
 
-    if (!doctorId || !serviceId || !date) {
+    if (!serviceId || !date) {
       return
     }
 
@@ -59,7 +79,6 @@ export function Booking() {
     api
       .get('/appointments/available-slots', {
         params: {
-          doctor_id: Number(doctorId),
           service_id: Number(serviceId),
           date,
         },
@@ -86,23 +105,26 @@ export function Booking() {
 
         setSlots(normalized)
         if (normalized.length === 0) {
-          setSlotsError('Nema slobodnih termina za izabrani dan i kombinaciju.')
+          setSlotsError('Nema slobodnih termina za izabrani datum i uslugu.')
         }
       })
-      .catch(() => {
-        setSlotsError('Nije moguće učitati slobodne termine.')
+      .catch((err: unknown) => {
+        const apiErr = err as { response?: { data?: { message?: string } } }
+        setSlotsError(
+          apiErr.response?.data?.message || 'Nije moguće učitati slobodne termine.'
+        )
       })
       .finally(() => {
         setLoadingSlots(false)
       })
-  }, [doctorId, serviceId, date])
+  }, [serviceId, date])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
 
-    if (!serviceId || !doctorId || !date || !selectedSlot) {
-      setError('Izaberite uslugu, lekara, datum i slobodan termin.')
+    if (!serviceId || !date || !selectedSlot) {
+      setError('Izaberite uslugu, datum i slobodan termin.')
       return
     }
 
@@ -110,10 +132,11 @@ export function Booking() {
     try {
       await api.post('/appointments', {
         service_id: Number(serviceId),
-        doctor_id: Number(doctorId),
-        appointment_date: date,
-        appointment_time: selectedSlot,
-        notes: notes.trim() || undefined,
+        date,
+        time: selectedSlot,
+        contact_name: contactName.trim() || undefined,
+        contact_phone: contactPhone.trim() || undefined,
+        note: note.trim() || undefined,
       })
       navigate('/moji-termini')
     } catch (err: unknown) {
@@ -138,19 +161,20 @@ export function Booking() {
     }
   }
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = getTodayDateString()
+  const selectedService = services.find((s) => String(s.id) === serviceId)
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Zakazivanje pregleda</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Izaberite uslugu, lekara, datum i jedan od dostupnih termina.
+          Izaberite uslugu, datum i jedan od dostupnih termina u ordinaciji.
         </p>
       </div>
 
       {loadingInitial ? (
-        <p className="text-sm text-slate-500">Učitavanje podataka...</p>
+        <p className="text-sm text-slate-500">Učitavanje usluga...</p>
       ) : (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           {error && (
@@ -174,46 +198,39 @@ export function Booking() {
                   <option value="">Izaberite uslugu</option>
                   {services.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name} ({s.duration_minutes} min)
+                      {s.name} ({s.duration_minutes} min — {Number(s.price).toLocaleString('sr-RS')} RSD)
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div className="flex flex-col gap-1">
-                <label htmlFor="booking-doctor" className="text-sm font-medium text-slate-700">
-                  Lekar
-                </label>
-                <select
-                  id="booking-doctor"
-                  value={doctorId}
-                  onChange={(e) => setDoctorId(e.target.value)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-200"
-                >
-                  <option value="">Izaberite lekara</option>
-                  {doctors.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      Dr {d.first_name} {d.last_name}
-                      {d.specialization ? ` — ${d.specialization}` : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Input
+                label="Datum pregleda"
+                type="date"
+                min={today}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
             </div>
 
-            <Input
-              label="Datum pregleda"
-              type="date"
-              min={today}
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+            {selectedService && (
+              <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+                <p className="font-semibold text-slate-900">{selectedService.name}</p>
+                {selectedService.description && (
+                  <p className="mt-1 text-slate-600">{selectedService.description}</p>
+                )}
+                <p className="mt-2 text-xs text-slate-500">
+                  Trajanje: <strong>{selectedService.duration_minutes} min</strong> • Cena:{' '}
+                  <strong>{Number(selectedService.price).toLocaleString('sr-RS')} RSD</strong>
+                </p>
+              </div>
+            )}
 
             <div>
               <span className="block text-sm font-medium text-slate-700">Slobodni termini</span>
-              {!doctorId || !serviceId || !date ? (
+              {!serviceId || !date ? (
                 <p className="mt-2 text-xs text-slate-500">
-                  Prvo izaberite uslugu, lekara i datum da biste videli slobodne termine.
+                  Prvo izaberite uslugu i datum da biste videli slobodne termine.
                 </p>
               ) : loadingSlots ? (
                 <p className="mt-2 text-xs text-slate-500">Učitavanje slobodnih termina...</p>
@@ -242,6 +259,19 @@ export function Booking() {
               )}
             </div>
 
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="Ime i prezime za kontakt"
+                value={contactName}
+                onChange={(e) => setContactName(e.target.value)}
+              />
+              <Input
+                label="Telefon za kontakt"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+              />
+            </div>
+
             <div className="flex flex-col gap-1">
               <label htmlFor="booking-notes" className="text-sm font-medium text-slate-700">
                 Napomena (opciono)
@@ -249,9 +279,9 @@ export function Booking() {
               <textarea
                 id="booking-notes"
                 rows={3}
-                placeholder="Simptomi, prethodna dioptrija ili dodatna napomena za lekara..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Simptomi, prethodna dioptrija ili dodatna napomena..."
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
                 className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-200"
               />
             </div>

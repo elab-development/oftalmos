@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import api from '../api/axios'
-import { Input } from '../components/Input'
 import type { Service } from '../types/models'
 
 export function Services() {
   const [services, setServices] = useState<Service[]>([])
-  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -19,88 +18,78 @@ export function Services() {
         setError('')
       })
       .catch(() => {
-        setError('Nije moguće učitati spisak usluga.')
+        setError('Nije moguće učitati spisak oftalmoloških usluga.')
       })
       .finally(() => {
         setLoading(false)
       })
   }, [])
 
-  const filtered = services.filter((service) => {
-    const q = search.trim().toLowerCase()
-    if (!q) return true
-    return (
-      service.name.toLowerCase().includes(q) ||
-      (service.description ?? '').toLowerCase().includes(q)
-    )
-  })
-
-  const formatPrice = (price: string | number) => {
-    const num = Number(price)
-    if (Number.isNaN(num)) return String(price)
-    return num.toLocaleString('sr-RS')
-  }
-
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Usluge i pregledi</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Pregled dostupnih oftalmoloških usluga, trajanja i cena.
-          </p>
-        </div>
-
-        <div className="w-full sm:w-72">
-          <Input
-            label="Pretraga usluga"
-            placeholder="Unesite naziv usluge..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+    <div className="mx-auto max-w-7xl px-4 py-10">
+      <div className="mb-8 rounded-2xl border border-slate-200 bg-gradient-to-r from-teal-50 via-white to-cyan-50 p-6 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+          Pregledi i dijagnostika
+        </p>
+        <h1 className="mt-1 text-3xl font-bold text-slate-900">Oftalmološke usluge</h1>
+        <p className="mt-2 max-w-2xl text-sm text-slate-600">
+          Kompletni oftalmološki pregledi, merenje očnog pritiska, određivanje dioptrije i
+          specijalistički pregledi uz jasno istaknuto trajanje i cenu.
+        </p>
       </div>
 
       {loading && <p className="text-sm text-slate-500">Učitavanje usluga...</p>}
-      {error && <p className="text-sm text-red-600">{error}</p>}
-
-      {!loading && !error && filtered.length === 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Nema usluga koje odgovaraju pretrazi.
+      {error && (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          {error}
         </div>
       )}
 
-      {!loading && !error && filtered.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {filtered.map((service) => (
-            <div
+      {!loading && !error && services.length === 0 && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 shadow-sm">
+          Trenutno nema aktivnih usluga.
+        </div>
+      )}
+
+      {!loading && !error && services.length > 0 && (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {services.map((service) => (
+            <article
               key={service.id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
             >
               <div>
-                <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-lg font-semibold text-slate-900">{service.name}</h2>
-                  <span className="shrink-0 rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">
                     {service.duration_minutes} min
+                  </span>
+                  <span className="text-base font-bold text-slate-900">
+                    {Number(service.price).toLocaleString('sr-RS')} RSD
                   </span>
                 </div>
 
+                <h2 className="mt-4 text-lg font-bold text-slate-900">{service.name}</h2>
+
                 {service.description && (
-                  <p className="mt-2 text-sm text-slate-600">{service.description}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    {service.description}
+                  </p>
                 )}
               </div>
 
-              <div className="mt-4 border-t border-slate-100 pt-3">
-                <span className="text-sm font-semibold text-slate-800">
-                  Cena: {formatPrice(service.price)} RSD
-                </span>
+              <div className="mt-6 border-t border-slate-100 pt-4">
+                <Link
+                  to="/zakazivanje"
+                  state={{ serviceId: service.id }}
+                  className="inline-flex w-full items-center justify-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-teal-800"
+                >
+                  Zakaži pregled
+                </Link>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
     </div>
   )
 }
-
-export default Services
