@@ -12,19 +12,24 @@ export function Navbar() {
   }
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `text-sm font-medium transition-colors ${
-      isActive ? 'text-teal-700' : 'text-slate-600 hover:text-teal-700'
+    `rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+      isActive
+        ? 'bg-teal-50 text-teal-800'
+        : 'text-slate-600 hover:bg-slate-100 hover:text-teal-700'
     }`
 
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3">
-        <Link to="/" className="text-xl font-bold tracking-tight text-teal-800">
-          Oftalmos
+    <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3">
+        <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight text-teal-800">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-sm font-bold text-white">
+            O
+          </span>
+          <span>Oftalmos</span>
         </Link>
 
-        <nav className="flex flex-wrap items-center gap-5">
-          <NavLink to="/" className={navLinkClass}>
+        <nav className="flex flex-wrap items-center gap-1">
+          <NavLink to="/" end className={navLinkClass}>
             Početna
           </NavLink>
           <NavLink to="/usluge" className={navLinkClass}>
@@ -32,9 +37,6 @@ export function Navbar() {
           </NavLink>
           <NavLink to="/okviri" className={navLinkClass}>
             Okviri
-          </NavLink>
-          <NavLink to="/lekari" className={navLinkClass}>
-            Lekari
           </NavLink>
 
           {isAuthenticated && roleName === 'PATIENT' && (
@@ -44,9 +46,6 @@ export function Navbar() {
               </NavLink>
               <NavLink to="/moji-termini" className={navLinkClass}>
                 Moji termini
-              </NavLink>
-              <NavLink to="/moji-nalazi" className={navLinkClass}>
-                Moji nalazi
               </NavLink>
             </>
           )}
@@ -58,9 +57,14 @@ export function Navbar() {
           )}
 
           {isAuthenticated && roleName === 'ADMIN' && (
-            <NavLink to="/admin" className={navLinkClass}>
-              Admin panel
-            </NavLink>
+            <>
+              <NavLink to="/zaposleni/termini" className={navLinkClass}>
+                Termini
+              </NavLink>
+              <NavLink to="/admin" className={navLinkClass}>
+                Admin panel
+              </NavLink>
+            </>
           )}
         </nav>
 
@@ -75,7 +79,7 @@ export function Navbar() {
               </Link>
               <Link
                 to="/registracija"
-                className="rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-teal-800"
+                className="rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-teal-800"
               >
                 Registracija
               </Link>

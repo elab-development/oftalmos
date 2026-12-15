@@ -4,15 +4,11 @@ import { Navbar } from './components/Navbar'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AdminDashboard } from './pages/AdminDashboard'
 import { Booking } from './pages/Booking'
-import { Doctors } from './pages/Doctors'
 import { EmployeeAppointments } from './pages/EmployeeAppointments'
 import { Frames } from './pages/Frames'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
 import { MyAppointments } from './pages/MyAppointments'
-import { MyExaminations } from './pages/MyExaminations'
-import { PatientRecord } from './pages/PatientRecord'
-import { Profile } from './pages/Profile'
 import { Register } from './pages/Register'
 import { Services } from './pages/Services'
 
@@ -25,18 +21,8 @@ export function App() {
           <Route path="/" element={<Home />} />
           <Route path="/usluge" element={<Services />} />
           <Route path="/okviri" element={<Frames />} />
-          <Route path="/lekari" element={<Doctors />} />
           <Route path="/prijava" element={<Login />} />
           <Route path="/registracija" element={<Register />} />
-
-          <Route
-            path="/profil"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
 
           <Route
             path="/zakazivanje"
@@ -54,28 +40,12 @@ export function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/moji-nalazi"
-            element={
-              <ProtectedRoute allowedRoles={['PATIENT']}>
-                <MyExaminations />
-              </ProtectedRoute>
-            }
-          />
 
           <Route
             path="/zaposleni/termini"
             element={
-              <ProtectedRoute allowedRoles={['EMPLOYEE']}>
+              <ProtectedRoute allowedRoles={['EMPLOYEE', 'ADMIN']}>
                 <EmployeeAppointments />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/zaposleni/kartoni"
-            element={
-              <ProtectedRoute allowedRoles={['EMPLOYEE']}>
-                <PatientRecord />
               </ProtectedRoute>
             }
           />
