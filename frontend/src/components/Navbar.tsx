@@ -12,20 +12,27 @@ export function Navbar() {
   }
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+    `rounded-full px-3.5 py-1.5 text-sm font-medium transition-all ${
       isActive
-        ? 'bg-teal-50 text-teal-800'
-        : 'text-slate-600 hover:bg-slate-100 hover:text-teal-700'
+        ? 'bg-teal-900 text-white shadow-xs'
+        : 'text-slate-600 hover:bg-stone-100 hover:text-slate-900'
     }`
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3">
-        <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight text-teal-800">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-sm font-bold text-white">
+    <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <Link to="/" className="group flex items-center gap-2.5">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-teal-900 text-sm font-semibold tracking-wider text-amber-100 transition-transform group-hover:scale-105">
             O
           </span>
-          <span>Oftalmos</span>
+          <div className="leading-tight">
+            <span className="block text-lg font-semibold tracking-tight text-slate-900">
+              Oftalmos
+            </span>
+            <span className="block text-[10px] font-medium uppercase tracking-[0.2em] text-stone-500">
+              Optika &amp; Ordinacija
+            </span>
+          </div>
         </Link>
 
         <nav className="flex flex-wrap items-center gap-1">
@@ -73,13 +80,13 @@ export function Navbar() {
             <>
               <Link
                 to="/prijava"
-                className="text-sm font-medium text-slate-700 hover:text-teal-700"
+                className="rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-stone-100 hover:text-slate-900"
               >
                 Prijava
               </Link>
               <Link
                 to="/registracija"
-                className="rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-teal-800"
+                className="rounded-full bg-teal-900 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-teal-800"
               >
                 Registracija
               </Link>
@@ -88,7 +95,7 @@ export function Navbar() {
             <>
               <Link
                 to="/profil"
-                className="text-sm font-medium text-slate-700 hover:text-teal-700"
+                className="rounded-full border border-stone-200 bg-stone-50 px-3.5 py-1.5 text-sm font-medium text-slate-800 transition-colors hover:border-stone-300 hover:bg-stone-100"
               >
                 {user?.first_name} {user?.last_name}
               </Link>

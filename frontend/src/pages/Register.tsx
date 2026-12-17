@@ -14,7 +14,6 @@ export function Register() {
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
-  const [privacyAccepted, setPrivacyAccepted] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -23,22 +22,12 @@ export function Register() {
     setError('')
 
     if (!firstName.trim() || !lastName.trim() || !email.trim() || !password) {
-      setError('Popunite sva obavezna polja (ime, prezime, e-mail i lozinka).')
-      return
-    }
-
-    if (password.length < 6) {
-      setError('Lozinka mora imati najmanje 6 karaktera.')
+      setError('Popunite sva obavezna polja.')
       return
     }
 
     if (password !== passwordConfirmation) {
       setError('Lozinke se ne podudaraju.')
-      return
-    }
-
-    if (!privacyAccepted) {
-      setError('Morate prihvatiti politiku privatnosti da biste kreirali nalog.')
       return
     }
 
@@ -50,122 +39,103 @@ export function Register() {
         email: email.trim(),
         phone: phone.trim(),
         password,
-        privacy_accepted: privacyAccepted,
+        password_confirmation: passwordConfirmation,
       })
-      navigate('/zakazivanje')
+      navigate('/', { replace: true })
     } catch (err: unknown) {
-      const apiErr = err as {
-        response?: {
-          data?: {
-            message?: string
-            errors?: Record<string, string[]>
-          }
-        }
-      }
-      const firstValidationError = apiErr.response?.data?.errors
-        ? Object.values(apiErr.response.data.errors).flat()[0]
-        : null
-      setError(
-        firstValidationError ||
-          apiErr.response?.data?.message ||
-          'Registracija nije uspela. Proverite unete podatke.'
-      )
+      const apiMessage =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        'Registracija nije uspela. Proverite unete podatke.'
+      setError(apiMessage)
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <div className="mx-auto flex min-h-[75vh] max-w-lg items-center px-4 py-10">
-      <div className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-bold text-slate-900">Registracija pacijenta</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Kreirajte nalog radi lakšeg zakazivanja pregleda i uvida u svoje nalaze.
-        </p>
+    <div className="bg-stone-50/70 py-14">
+      <div className="mx-auto max-w-lg px-4 sm:px-6">
+        <div className="rounded-3xl border border-stone-200/90 bg-white p-8 shadow-2xs">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-900">
+            Novi pacijent
+          </span>
+          <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">
+            Kreiranje naloga
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600">
+            Registrujte se da biste zakazali oftalmološki pregled i pratili svoje termine.
+          </p>
 
-        {error && (
-          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+          {error && (
+            <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="Ime *"
+                name="first_name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+              />
+              <Input
+                label="Prezime *"
+                name="last_name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+              />
+            </div>
+
             <Input
-              label="Ime"
-              name="first_name"
-              placeholder="npr. Ana"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
+              label="E-mail adresa *"
+              type="email"
+              name="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
+
             <Input
-              label="Prezime"
-              name="last_name"
-              placeholder="npr. Petrović"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
+              label="Telefon"
+              name="phone"
+              placeholder="+381 60 000 0000"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
             />
-          </div>
 
-          <Input
-            label="E-mail adresa"
-            type="email"
-            name="email"
-            placeholder="ana.petrovic@primer.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="Lozinka *"
+                type="password"
+                name="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <Input
+                label="Potvrda lozinke *"
+                type="password"
+                name="password_confirmation"
+                value={passwordConfirmation}
+                onChange={(e) => setPasswordConfirmation(e.target.value)}
+              />
+            </div>
 
-          <Input
-            label="Broj telefona"
-            type="tel"
-            name="phone"
-            placeholder="0641234567"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
+            <Button type="submit" loading={submitting} className="w-full py-2.5">
+              Registruj se
+            </Button>
+          </form>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="Lozinka"
-              type="password"
-              name="password"
-              placeholder="Najmanje 6 karaktera"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <Input
-              label="Potvrda lozinke"
-              type="password"
-              name="password_confirmation"
-              placeholder="Ponovite lozinku"
-              value={passwordConfirmation}
-              onChange={(e) => setPasswordConfirmation(e.target.value)}
-            />
-          </div>
-
-          <label className="flex items-start gap-2.5 pt-1 text-sm text-slate-600">
-            <input
-              type="checkbox"
-              checked={privacyAccepted}
-              onChange={(e) => setPrivacyAccepted(e.target.checked)}
-              className="mt-1 h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
-            />
-            <span>Saglasan sam sa obradom ličnih podataka u svrhu zakazivanja pregleda i vođenja medicinske evidencije.</span>
-          </label>
-
-          <Button type="submit" loading={submitting} className="w-full">
-            Registruj se
-          </Button>
-        </form>
-
-        <p className="mt-5 text-center text-sm text-slate-600">
-          Već imate nalog?{' '}
-          <Link to="/prijava" className="font-medium text-teal-700 hover:underline">
-            Prijavite se
-          </Link>
-        </p>
+          <p className="mt-6 border-t border-stone-100 pt-5 text-center text-sm text-slate-600">
+            Već imate nalog?{' '}
+            <Link to="/prijava" className="font-semibold text-teal-900 hover:underline">
+              Prijavite se
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   )
 }
+
+export default Register

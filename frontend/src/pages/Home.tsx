@@ -1,224 +1,242 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/axios'
+import { FrameCard } from '../components/FrameCard'
 import { useAuth } from '../context/AuthContext'
-import type { Brand, Frame, Service } from '../types/models'
-
-const API_BASE = (api.defaults.baseURL || 'http://localhost:8000/api').replace(/\/api\/?$/, '')
-
-function resolveFrameImage(frame: Frame): string | null {
-  const raw = frame.image_url || frame.image_path
-  if (!raw) return null
-  if (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('/')) {
-    return raw
-  }
-  return `${API_BASE}/storage/${raw.replace(/^storage\//, '')}`
-}
+import type { Frame, Service } from '../types/models'
 
 export function Home() {
   const { isAuthenticated, roleName } = useAuth()
-
   const [services, setServices] = useState<Service[]>([])
   const [frames, setFrames] = useState<Frame[]>([])
-  const [brands, setBrands] = useState<Brand[]>([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    Promise.allSettled([
-      api.get('/services'),
-      api.get('/frames', { params: { sort: 'price_asc' } }),
-      api.get('/brands'),
-    ]).then(([srvRes, frmRes, brdRes]) => {
-      if (srvRes.status === 'fulfilled') {
-        const list: Service[] = Array.isArray(srvRes.value.data)
-          ? srvRes.value.data
-          : srvRes.value.data.data ?? []
-        setServices(list.filter((item) => item.is_active !== false).slice(0, 3))
-      }
-      if (frmRes.status === 'fulfilled') {
-        const list: Frame[] = Array.isArray(frmRes.value.data) ? frmRes.value.data : frmRes.value.data.data ?? []
-        setFrames(list.filter((item) => item.is_available !== false).slice(0, 3))
-      }
-      if (brdRes.status === 'fulfilled') {
-        const list: Brand[] = Array.isArray(brdRes.value.data) ? brdRes.value.data : brdRes.value.data.data ?? []
-        setBrands(list)
-      }
-    })
+    Promise.allSettled([api.get('/services'), api.get('/frames')])
+      .then(([servicesRes, framesRes]) => {
+        if (servicesRes.status === 'fulfilled') {
+          const rawServices = servicesRes.value.data
+          const list: Service[] = Array.isArray(rawServices)
+            ? rawServices
+            : rawServices.data ?? []
+          setServices(list.filter((item) => item.is_active !== false).slice(0, 3))
+        }
+
+        if (framesRes.status === 'fulfilled') {
+          const rawFrames = framesRes.value.data
+          const list: Frame[] = Array.isArray(rawFrames) ? rawFrames : rawFrames.data ?? []
+          setFrames(list.filter((item) => item.is_active !== false).slice(0, 3))
+        }
+      })
+      .finally(() => {
+        setLoading(false)
+      })
   }, [])
 
+  const formatPrice = (price: string | number) => {
+    const num = Number(price)
+    if (Number.isNaN(num)) return String(price)
+    return num.toLocaleString('sr-RS')
+  }
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10">
-      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-teal-900 via-teal-800 to-cyan-900 p-8 text-white shadow-md md:p-12">
-        <div className="max-w-3xl">
-          <span className="inline-block rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-teal-100">
-            Oftalmološka ordinacija i optika Oftalmos
-          </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            Precizna oftalmološka dijagnostika i pažljivo birani okviri
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-teal-50/90">
-            Zakažite kompletan oftalmološki pregled, merenje očnog pritiska ili određivanje
-            dioptrije online i istražite naš katalog okvira različitih brendova i stilova.
-          </p>
+    <div className="bg-stone-50/70">
+      <section className="border-b border-stone-200/80 bg-white">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
+          <div className="lg:col-span-7">
+            <span className="inline-flex items-center rounded-full border border-teal-900/15 bg-teal-900/5 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-teal-900">
+              Oftalmos • Ordinacija i optika
+            </span>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            {isAuthenticated && roleName === 'PATIENT' ? (
-              <Link
-                to="/zakazivanje"
-                className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-teal-900 shadow-sm transition hover:bg-teal-50"
-              >
-                Zakaži pregled
-              </Link>
-            ) : !isAuthenticated ? (
-              <Link
-                to="/registracija"
-                className="rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-teal-900 shadow-sm transition hover:bg-teal-50"
-              >
-                Kreiraj nalog i zakaži
-              </Link>
-            ) : null}
+            <h1 className="mt-5 text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.35rem] lg:leading-[1.1]">
+              Jasnoća vida i bezvremenski dizajn okvira.
+            </h1>
 
-            <Link
-              to="/usluge"
-              className="rounded-xl border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
-            >
-              Sve usluge
-            </Link>
-            <Link
-              to="/okviri"
-              className="rounded-xl border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
-            >
-              Katalog okvira
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {brands.length > 0 && (
-        <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Brendovi u ponudi
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {brands.map((brand) => (
-              <span
-                key={brand.id}
-                className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 text-xs font-medium text-slate-700"
-              >
-                {brand.name}
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="mt-12">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-              Ordinacija
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
+              Precizni specijalistički pregledi, savremena optometrija i pažljivo birani
+              dioptrijski i sunčani okviri izrađeni za svakodnevnu udobnost.
             </p>
-            <h2 className="mt-1 text-2xl font-bold text-slate-900">Izdvojene usluge</h2>
-          </div>
-          <Link to="/usluge" className="text-sm font-semibold text-teal-700 hover:underline">
-            Pogledaj sve usluge →
-          </Link>
-        </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {services.map((service) => (
-            <div
-              key={service.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700">
-                    {service.duration_minutes} min
-                  </span>
-                  <span className="text-sm font-bold text-slate-900">
-                    {Number(service.price).toLocaleString('sr-RS')} RSD
-                  </span>
-                </div>
-                <h3 className="mt-4 text-lg font-bold text-slate-900">{service.name}</h3>
-                {service.description && (
-                  <p className="mt-2 line-clamp-3 text-sm text-slate-600">
-                    {service.description}
-                  </p>
-                )}
-              </div>
-              <div className="mt-5 border-t border-slate-100 pt-4">
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              {isAuthenticated && roleName === 'PATIENT' ? (
                 <Link
                   to="/zakazivanje"
-                  state={{ serviceId: service.id }}
-                  className="text-sm font-semibold text-teal-700 hover:underline"
+                  className="rounded-full bg-teal-900 px-6 py-3 text-sm font-medium text-white shadow-xs transition-colors hover:bg-teal-800"
                 >
-                  Zakaži ovaj pregled →
+                  Zakaži pregled
                 </Link>
+              ) : (
+                <Link
+                  to="/registracija"
+                  className="rounded-full bg-teal-900 px-6 py-3 text-sm font-medium text-white shadow-xs transition-colors hover:bg-teal-800"
+                >
+                  Zakaži svoj termin
+                </Link>
+              )}
+
+              <Link
+                to="/okviri"
+                className="rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-medium text-slate-800 transition-colors hover:border-stone-400 hover:bg-stone-50"
+              >
+                Kolekcija okvira
+              </Link>
+
+              <Link
+                to="/usluge"
+                className="rounded-full px-4 py-3 text-sm font-medium text-slate-600 transition-colors hover:text-teal-900"
+              >
+                Pregled usluga →
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="relative overflow-hidden rounded-3xl border border-stone-200/90 bg-gradient-to-br from-stone-100 via-amber-50/40 to-teal-900/10 p-7 sm:p-8">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+                  Studio &amp; Optika
+                </span>
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-teal-900 shadow-2xs">
+                  Digitalni nalazi
+                </span>
+              </div>
+
+              <div className="my-8 flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-300 bg-white/80 px-6 py-12 text-center">
+                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-900">
+                  Kolekcija okvira
+                </span>
+                <p className="mt-2 text-lg font-medium text-slate-900">
+                  Ručno birani acetat, titan i kombinovani modeli
+                </p>
+                <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-stone-500">
+                  Prostor spreman za studijske fotografije naočara i detaljan prikaz staklenih
+                  opcija.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 border-t border-stone-200/80 pt-5 text-center">
+                <div>
+                  <p className="text-base font-semibold text-slate-900">100%</p>
+                  <p className="text-[11px] text-stone-500">Preciznost</p>
+                </div>
+                <div>
+                  <p className="text-base font-semibold text-slate-900">E-nalazi</p>
+                  <p className="text-[11px] text-stone-500">Na jednom mestu</p>
+                </div>
+                <div>
+                  <p className="text-base font-semibold text-slate-900">Od–Do</p>
+                  <p className="text-[11px] text-stone-500">Jasne cene</p>
+                </div>
               </div>
             </div>
-          ))}
+          </div>
         </div>
       </section>
 
-      <section className="mt-12">
-        <div className="mb-6 flex items-end justify-between gap-4">
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-              Optika
-            </p>
-            <h2 className="mt-1 text-2xl font-bold text-slate-900">Izdvojeni okviri</h2>
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-900">
+              Specijalistička nega
+            </span>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+              Istaknute usluge
+            </h2>
           </div>
-          <Link to="/okviri" className="text-sm font-semibold text-teal-700 hover:underline">
-            Ceo katalog okvira →
+          <Link to="/usluge" className="text-sm font-medium text-teal-900 hover:underline">
+            Sve usluge →
           </Link>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {frames.map((frame) => {
-            const imgSrc = resolveFrameImage(frame)
-            return (
+        {loading ? (
+          <div className="mt-6 grid gap-5 md:grid-cols-3">
+            {[1, 2, 3].map((item) => (
               <div
-                key={frame.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                key={item}
+                className="h-44 animate-pulse rounded-2xl border border-stone-200 bg-white p-6"
+              />
+            ))}
+          </div>
+        ) : services.length > 0 ? (
+          <div className="mt-6 grid gap-5 md:grid-cols-3">
+            {services.map((service) => (
+              <div
+                key={service.id}
+                className="flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-6 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-md"
               >
-                <div className="flex h-48 items-center justify-center bg-slate-50 p-4">
-                  {imgSrc ? (
-                    <img
-                      src={imgSrc}
-                      alt={frame.name}
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  ) : (
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      {frame.brand?.name || 'Oftalmos'}
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-lg font-semibold text-slate-900">{service.name}</h3>
+                    <span className="shrink-0 rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-slate-700">
+                      {service.duration_minutes} min
                     </span>
+                  </div>
+                  {service.description && (
+                    <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                      {service.description}
+                    </p>
                   )}
                 </div>
-                <div className="flex flex-1 flex-col justify-between p-5">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-                      {frame.brand?.name || 'Kolekcija'}
-                    </p>
-                    <h3 className="mt-1 text-lg font-bold text-slate-900">{frame.name}</h3>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                    <span className="text-sm font-bold text-slate-900">
-                      {Number(frame.price_from).toLocaleString('sr-RS')} –{' '}
-                      {Number(frame.price_to).toLocaleString('sr-RS')} RSD
-                    </span>
-                    <Link
-                      to="/okviri"
-                      className="text-xs font-semibold text-teal-700 hover:underline"
-                    >
-                      Detalji →
-                    </Link>
-                  </div>
+
+                <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-4">
+                  <span className="text-sm font-semibold text-slate-900">
+                    {formatPrice(service.price)} RSD
+                  </span>
+                  <Link
+                    to={isAuthenticated && roleName === 'PATIENT' ? '/zakazivanje' : '/registracija'}
+                    className="text-xs font-semibold uppercase tracking-wider text-teal-900 hover:underline"
+                  >
+                    Zakaži →
+                  </Link>
                 </div>
               </div>
-            )
-          })}
+            ))}
+          </div>
+        ) : (
+          <div className="mt-6 rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-slate-500">
+            Usluge se uskoro učitavaju iz kataloga.
+          </div>
+        )}
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-900">
+              Izbor iz optike
+            </span>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+              Aktuelni okviri
+            </h2>
+          </div>
+          <Link to="/okviri" className="text-sm font-medium text-teal-900 hover:underline">
+            Ceo katalog →
+          </Link>
         </div>
+
+        {loading ? (
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="h-72 animate-pulse rounded-2xl border border-stone-200 bg-white p-5"
+              />
+            ))}
+          </div>
+        ) : frames.length > 0 ? (
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {frames.map((frame) => (
+              <FrameCard key={frame.id} frame={frame} />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-6 rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm text-slate-500">
+            Okviri će biti prikazani čim budu dostupni u katalogu.
+          </div>
+        )}
       </section>
     </div>
   )
 }
+
+export default Home

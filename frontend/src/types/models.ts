@@ -1,6 +1,6 @@
 export interface Role {
   id: number
-  name: 'PATIENT' | 'EMPLOYEE' | 'ADMIN' | string
+  name: string
   description?: string | null
 }
 
@@ -11,8 +11,22 @@ export interface User {
   email: string
   phone?: string | null
   role_id: number
-  privacy_accepted_at?: string | null
   role?: Role
+}
+
+export interface Service {
+  id: number
+  name: string
+  description?: string | null
+  price: string | number
+  duration_minutes: number
+  is_active: boolean
+}
+
+export interface Brand {
+  id: number
+  name: string
+  description?: string | null
 }
 
 export interface Category {
@@ -21,68 +35,100 @@ export interface Category {
   description?: string | null
 }
 
-export interface Brand {
-  id: number
-  name: string
-}
-
-export interface Service {
-  id: number
-  name: string
-  description: string | null
-  price: string | number
-  duration_minutes: number
-  is_active: boolean
-}
-
 export interface Frame {
   id: number
-  category_id: number
-  brand_id: number
-  created_by?: number | null
-  model_code?: string | null
-  name: string
-  shape?: string | null
-  material?: string | null
-  color?: string | null
-  gender: 'male' | 'female' | 'unisex' | string
+  brand: string | Brand
+  model?: string
+  name?: string
+  material: string
+  frame_type?: string
+  gender: string
   price_from: string | number
   price_to: string | number
-  description: string | null
-  image_path?: string | null
+  description?: string | null
   image_url?: string | null
-  is_available: boolean
-  category?: Category
-  brand?: Brand
+  is_active: boolean
+  category?: Category | string | null
+  category_id?: number | string
+  brand_id?: number | string
+  model_code?: string | null
+  shape?: string | null
+  color?: string | null
+  is_available?: boolean
 }
 
 export type AppointmentStatus =
-  | 'pending'
-  | 'confirmed'
-  | 'rejected'
+  | 'scheduled'
   | 'completed'
   | 'cancelled'
-
-export type AppointmentSource = 'online' | 'phone'
+  | 'pending'
+  | 'confirmed'
+  | string
 
 export interface Appointment {
   id: number
-  patient_id?: number | null
+  patient_id?: number
+  doctor_id?: number
   service_id: number
+  appointment_date?: string
+  appointment_time?: string
+  date?: string
+  time?: string
+  status: AppointmentStatus
+  notes?: string | null
+  note?: string | null
   contact_name?: string | null
   contact_phone?: string | null
-  date: string
-  time: string
-  source: AppointmentSource | string
-  status: AppointmentStatus | string
-  note?: string | null
-  patient?: User
   service?: Service
+  patient?: User
+  doctor?: Doctor
 }
 
+export interface Doctor {
+  id: number
+  first_name: string
+  last_name: string
+  specialization?: string | null
+  bio?: string | null
+  image_url?: string | null
+  is_active: boolean
+  is_available?: boolean
+}
+
+export interface Examination {
+  id: number
+  appointment_id?: number
+  patient_id?: number
+  doctor_id?: number
+  diagnosis?: string | null
+  left_eye_sphere?: string | number | null
+  left_eye_cylinder?: string | number | null
+  left_eye_axis?: string | number | null
+  right_eye_sphere?: string | number | null
+  right_eye_cylinder?: string | number | null
+  right_eye_axis?: string | number | null
+  pupillary_distance?: string | number | null
+  recommendations?: string | null
+  recommended_frame_type?: string | null
+  appointment?: Appointment
+  patient?: User
+  doctor?: Doctor
+}
+
+export interface AuditLog {
+  id: number
+  user_id?: number | null
+  action: string
+  entity_type: string
+  entity_id?: number | string | null
+  description?: string | null
+  created_at?: string
+  user?: User | null
+}
 export interface AdminStats {
-  appointments_today: number
-  appointments_pending: number
-  online_this_month: number
-  frames_total: number
+  total_users?: number
+  total_appointments?: number
+  total_services?: number
+  total_frames?: number
+  [key: string]: number | string | undefined
 }

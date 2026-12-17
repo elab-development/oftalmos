@@ -211,7 +211,7 @@ export function AdminDashboard() {
       brand_id: frm.brand_id ? String(frm.brand_id) : '',
       category_id: frm.category_id ? String(frm.category_id) : '',
       model_code: frm.model_code ?? '',
-      name: frm.name,
+      name: frm.name ?? frm.model ?? '',
       shape: frm.shape ?? '',
       material: frm.material ?? '',
       color: frm.color ?? '',
@@ -346,7 +346,11 @@ export function AdminDashboard() {
       header: 'Brend i naziv',
       render: (item) => (
         <span className="font-medium text-slate-900">
-          {item.brand?.name ? `${item.brand.name} — ` : ''}
+         {typeof item.brand === 'object' && item.brand?.name
+  ? `${item.brand.name} — `
+  : typeof item.brand === 'string' && item.brand
+    ? `${item.brand} — `
+    : ''}
           {item.name}
         </span>
       ),
@@ -354,7 +358,11 @@ export function AdminDashboard() {
     {
       header: 'Kategorija i materijal',
       render: (item) =>
-        `${item.category?.name || '—'} • ${item.material || '—'}`,
+        `${
+  typeof item.category === 'object'
+    ? item.category?.name || '—'
+    : item.category || '—'
+} • ${item.material || '—'}`,
     },
     {
       header: 'Cena',

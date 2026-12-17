@@ -1,57 +1,51 @@
 import type { AppointmentStatus } from '../types/models'
 
 interface StatusBadgeProps {
-  status: AppointmentStatus | boolean | string
+  status: AppointmentStatus | boolean
+  activeLabel?: string
+  inactiveLabel?: string
 }
 
-const STATUS_MAP: Record<string, { label: string; classes: string }> = {
-  pending: {
-    label: 'Na čekanju',
-    classes: 'bg-amber-50 text-amber-800 border-amber-200',
-  },
-  confirmed: {
-    label: 'Potvrđen',
-    classes: 'bg-sky-50 text-sky-800 border-sky-200',
-  },
-  rejected: {
-    label: 'Odbijen',
-    classes: 'bg-rose-50 text-rose-800 border-rose-200',
-  },
-  completed: {
-    label: 'Završen',
-    classes: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  },
-  cancelled: {
-    label: 'Otkazan',
-    classes: 'bg-slate-100 text-slate-700 border-slate-200',
-  },
-}
-
-export function StatusBadge({ status }: StatusBadgeProps) {
+export function StatusBadge({
+  status,
+  activeLabel = 'Aktivan',
+  inactiveLabel = 'Neaktivan',
+}: StatusBadgeProps) {
   if (typeof status === 'boolean') {
     return (
       <span
-        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-          status
-            ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-            : 'border-slate-200 bg-slate-100 text-slate-600'
+        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+          status ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-600/20' : 'bg-stone-100 text-stone-600'
         }`}
       >
-        {status ? 'Aktivno' : 'Neaktivno'}
+        {status ? activeLabel : inactiveLabel}
       </span>
     )
   }
 
-  const key = String(status).toLowerCase()
-  const mapped = STATUS_MAP[key]
+  const statusMap: Record<AppointmentStatus, { text: string; classes: string }> = {
+    scheduled: {
+      text: 'Zakazan',
+      classes: 'bg-sky-50 text-sky-800 ring-1 ring-sky-600/20',
+    },
+    completed: {
+      text: 'Završen',
+      classes: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-600/20',
+    },
+    cancelled: {
+      text: 'Otkazan',
+      classes: 'bg-red-50 text-red-700 ring-1 ring-red-600/20',
+    },
+  }
+
+  const current = statusMap[status] ?? {
+    text: String(status),
+    classes: 'bg-stone-100 text-stone-700',
+  }
 
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-        mapped ? mapped.classes : 'border-slate-200 bg-slate-100 text-slate-700'
-      }`}
-    >
-      {mapped ? mapped.label : String(status)}
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${current.classes}`}>
+      {current.text}
     </span>
   )
 }

@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/axios'
 import { Button } from '../components/Button'
+import { DataTable, type Column } from '../components/DataTable'
 import { StatusBadge } from '../components/StatusBadge'
 import type { Appointment } from '../types/models'
-
-
 
 export function MyAppointments() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
@@ -14,12 +13,13 @@ export function MyAppointments() {
   const [message, setMessage] = useState('')
   const [cancellingId, setCancellingId] = useState<number | null>(null)
 
-  const loadMyAppointments = () => {
+  const loadAppointments = () => {
     setLoading(true)
     api
       .get('/my/appointments')
       .then((res) => {
-        const list: Appointment[] = Array.isArray(res.data) ? res.data : res.data.data ?? []
+        const raw = res.data
+        const list: Appointment[] = Array.isArray(raw) ? raw : raw.data ?? []
         setAppointments(list)
         setError('')
       })
@@ -32,114 +32,104 @@ export function MyAppointments() {
   }
 
   useEffect(() => {
-    loadMyAppointments()
+    loadAppointments()
   }, [])
 
   const handleCancel = async (id: number) => {
-    setError('')
-    setMessage('')
     setCancellingId(id)
+    setMessage('')
+    setError('')
     try {
-      const res = await api.patch(`/appointments/${id}/cancel`)
-      setMessage(res.data?.message || 'Pregled je otkazan.')
-      loadMyAppointments()
-    } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { message?: string } } }
-      setError(apiErr.response?.data?.message || 'Otkazivanje termina nije uspelo.')
+      await api.patch(`/appointments/${id}/cancel`)
+      setMessage('Termin je otkazan.')
+      loadAppointments()
+    } catch {
+      setError('Otkazivanje termina nije uspelo.')
     } finally {
       setCancellingId(null)
     }
   }
 
+  const columns: Column<Appointment>[] = [
+    {
+      header: 'Usluga',
+      render: (item) => (
+        <span className="font-medium text-slate-900">
+          {item.service?.name ?? `Usluga #${item.service_id}`}
+        </span>
+      ),
+    },
+    {
+      header: 'Datum i vreme',
+      render: (item) => `${item.appointment_date} • ${item.appointment_time}`,
+    },
+    {
+      header: 'Status',
+      render: (item) => <StatusBadge status={item.status} />,
+    },
+    {
+      header: 'Napomena',
+      render: (item) => item.notes || '—',
+    },
+    {
+      header: 'Akcija',
+      render: (item) =>
+        item.status === 'scheduled' ? (
+          <Button
+            variant="danger"
+            loading={cancellingId === item.id}
+            onClick={() => handleCancel(item.id)}
+          >
+            Otkaži
+          </Button>
+        ) : (
+          <span className="text-xs text-stone-400">—</span>
+        ),
+    },
+  ]
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-gradient-to-r from-teal-50 via-white to-cyan-50 p-6 shadow-sm">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
-            Karton pacijenta
-          </p>
-          <h1 className="mt-1 text-3xl font-bold text-slate-900">Moji termini</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Pregled zakazanih pregleda i otkazivanje termina najkasnije 24 sata unapred.
-          </p>
+    <div className="bg-stone-50/70 py-12">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-900">
+              Pregled zakazanih termina
+            </span>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-900">
+              Moji termini
+            </h1>
+          </div>
+          <Link
+            to="/zakazivanje"
+            className="rounded-full bg-teal-900 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-teal-800"
+          >
+            + Novi termin
+          </Link>
         </div>
 
-        <Link
-          to="/zakazivanje"
-          className="inline-flex items-center justify-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-teal-800"
-        >
-          + Zakaži novi pregled
-        </Link>
+        {message && (
+          <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            {message}
+          </div>
+        )}
+        {error && (
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <p className="text-sm text-stone-500">Učitavanje termina...</p>
+        ) : (
+          <DataTable
+            columns={columns}
+            data={appointments}
+            keyExtractor={(item) => item.id}
+            emptyMessage="Trenutno nemate zakazanih termina."
+          />
+        )}
       </div>
-
-      {message && (
-        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {message}
-        </div>
-      )}
-
-      {error && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      {loading ? (
-        <p className="text-sm text-slate-500">Učitavanje termina...</p>
-      ) : appointments.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-          <p className="text-base font-medium text-slate-800">Još uvek nemate zakazanih termina.</p>
-          <p className="mt-1 text-sm text-slate-500">
-            Izaberite uslugu i slobodan termin u formi za zakazivanje.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {appointments.map((item) => {
-            const canCancel = item.status === 'pending' || item.status === 'confirmed'
-            return (
-              <div
-                key={item.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-bold text-slate-900">
-                      {item.service?.name || `Usluga #${item.service_id}`}
-                    </span>
-                    <StatusBadge status={item.status} />
-                  </div>
-                  <p className="text-sm text-slate-600">
-                    Datum: <strong className="text-slate-800">{item.date}</strong> • Vreme:{' '}
-                    <strong className="text-slate-800">{item.time}</strong>
-                    {item.service?.price !== undefined && (
-                      <>
-                        {' '}
-                        • Cena:{' '}
-                        <strong className="text-slate-800">
-                          {Number(item.service.price).toLocaleString('sr-RS')} RSD
-                        </strong>
-                      </>
-                    )}
-                  </p>
-                  {item.note && <p className="text-xs text-slate-500">Napomena: {item.note}</p>}
-                </div>
-
-                {canCancel && (
-                  <Button
-                    type="button"
-                    variant="danger"
-                    loading={cancellingId === item.id}
-                    onClick={() => handleCancel(item.id)}
-                  >
-                    Otkaži termin
-                  </Button>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      )}
     </div>
   )
 }

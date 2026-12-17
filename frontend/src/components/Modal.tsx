@@ -20,14 +20,14 @@ export function Modal({ isOpen, title, onClose, children }: ModalProps) {
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
-        <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
-          <h3 className="text-lg font-semibold text-slate-800">{title}</h3>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-2xs">
+      <div className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-xl">
+        <div className="mb-4 flex items-center justify-between border-b border-stone-200/80 pb-3.5">
+          <h3 className="text-lg font-semibold tracking-tight text-slate-900">{title}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-slate-900"
             aria-label="Zatvori"
           >
             ✕
