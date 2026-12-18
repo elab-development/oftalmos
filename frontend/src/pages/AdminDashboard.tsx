@@ -6,6 +6,7 @@ import { Input } from '../components/Input'
 import { Modal } from '../components/Modal'
 import { StatusBadge } from '../components/StatusBadge'
 import type { AdminStats, Brand, Category, Frame, Service, User } from '../types/models'
+import { SalesAnalyticsPanel } from '../components/SalesAnalyticsPanel'
 
 type AdminTab = 'services' | 'frames' | 'users'
 
@@ -743,6 +744,7 @@ export function AdminDashboard() {
           </div>
         </form>
       </Modal>
+      <SalesAnalyticsPanel />
     </div>
   )
 }
