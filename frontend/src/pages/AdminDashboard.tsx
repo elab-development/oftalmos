@@ -1,14 +1,20 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import api from '../api/axios'
 import { Button } from '../components/Button'
+import { ConfirmModal } from '../components/ConfirmModal'
 import { DataTable, type Column } from '../components/DataTable'
 import { Input } from '../components/Input'
 import { Modal } from '../components/Modal'
+import { NameTable } from '../components/NameTable'
+import { StatsCards } from '../components/StatsCards'
 import { StatusBadge } from '../components/StatusBadge'
 import type { AdminStats, Brand, Category, Frame, Service, User } from '../types/models'
-import { SalesAnalyticsPanel } from '../components/SalesAnalyticsPanel'
+import { NewsletterPanel } from '../components/NewsletterPanel'
+import { OrdersPanel } from '../components/OrdersPanel'
+import { GENDERS, getError } from '../utils'
+import { usePageTitle } from '../usePageTitle'
 
-type AdminTab = 'services' | 'frames' | 'users'
+type AdminTab = 'services' | 'frames' | 'categories' | 'brands' | 'users' | 'orders' | 'newsletter'
 
 interface ServiceFormState {
   id?: number
@@ -61,10 +67,14 @@ const emptyFrameForm: FrameFormState = {
 }
 
 export function AdminDashboard() {
+  usePageTitle('Admin panel', 'Administracija sajta.')
   const [activeTab, setActiveTab] = useState<AdminTab>('services')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+
+  const [formError, setFormError] = useState('')
+  const [deleteUrl, setDeleteUrl] = useState('')
 
   const [stats, setStats] = useState<AdminStats>({
     appointments_today: 0,
@@ -87,10 +97,8 @@ export function AdminDashboard() {
   const [savingFrame, setSavingFrame] = useState(false)
 
   const loadAllData = async () => {
-    setLoading(true)
-    setError('')
     try {
-      const [statsRes, srvRes, frmRes, brdRes, catRes, usrRes] = await Promise.allSettled([
+      const [statsRes, srvRes, frmRes, brdRes, catRes, usrRes] = await Promise.all([
         api.get('/admin/stats'),
         api.get('/services'),
         api.get('/frames'),
@@ -98,32 +106,14 @@ export function AdminDashboard() {
         api.get('/categories'),
         api.get('/users'),
       ])
-
-      if (statsRes.status === 'fulfilled' && statsRes.value.data) {
-        setStats(statsRes.value.data)
-      }
-      if (srvRes.status === 'fulfilled') {
-        const d = srvRes.value.data
-        setServices(Array.isArray(d) ? d : d.data ?? [])
-      }
-      if (frmRes.status === 'fulfilled') {
-        const d = frmRes.value.data
-        setFrames(Array.isArray(d) ? d : d.data ?? [])
-      }
-      if (brdRes.status === 'fulfilled') {
-        const d = brdRes.value.data
-        setBrands(Array.isArray(d) ? d : d.data ?? [])
-      }
-      if (catRes.status === 'fulfilled') {
-        const d = catRes.value.data
-        setCategories(Array.isArray(d) ? d : d.data ?? [])
-      }
-      if (usrRes.status === 'fulfilled') {
-        const d = usrRes.value.data
-        setUsers(Array.isArray(d) ? d : d.data ?? [])
-      }
-    } catch {
-      setError('Nije moguće učitati podatke za administraciju.')
+      setStats(statsRes.data)
+      setServices(srvRes.data)
+      setFrames(frmRes.data)
+      setBrands(brdRes.data)
+      setCategories(catRes.data)
+      setUsers(usrRes.data)
+    } catch (err) {
+      setError(getError(err, 'Nije moguće učitati podatke za administraciju.'))
     } finally {
       setLoading(false)
     }
@@ -135,6 +125,7 @@ export function AdminDashboard() {
 
   const openCreateService = () => {
     setServiceForm(emptyServiceForm)
+    setFormError('')
     setServiceModalOpen(true)
   }
 
@@ -147,6 +138,7 @@ export function AdminDashboard() {
       duration_minutes: String(srv.duration_minutes),
       is_active: Boolean(srv.is_active),
     })
+    setFormError('')
     setServiceModalOpen(true)
   }
 
@@ -154,17 +146,14 @@ export function AdminDashboard() {
     e.preventDefault()
     setError('')
     setMessage('')
-    if (!serviceForm.name.trim() || !serviceForm.price) {
-      setError('Naziv i cena usluge su obavezni.')
-      return
-    }
+    setFormError('')
     setSavingService(true)
     try {
       const payload = {
         name: serviceForm.name.trim(),
-        description: serviceForm.description.trim() || null,
+        description: serviceForm.description.trim(),
         price: Number(serviceForm.price),
-        duration_minutes: Number(serviceForm.duration_minutes) || 30,
+        duration_minutes: Number(serviceForm.duration_minutes),
         is_active: serviceForm.is_active,
       }
       if (serviceForm.id) {
@@ -176,25 +165,24 @@ export function AdminDashboard() {
       }
       setServiceModalOpen(false)
       await loadAllData()
-    } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { message?: string } } }
-      setError(apiErr.response?.data?.message || 'Čuvanje usluge nije uspelo.')
+    } catch (err) {
+      setFormError(getError(err, 'Čuvanje usluge nije uspelo.'))
     } finally {
       setSavingService(false)
     }
   }
 
-  const handleDeleteService = async (id: number) => {
+  const handleDelete = async () => {
     setError('')
     setMessage('')
     try {
-      const res = await api.delete(`/services/${id}`)
-      setMessage(res.data?.message || 'Sistem je obrisao uslugu.')
+      const res = await api.delete(deleteUrl)
+      setMessage(res.data.message)
       await loadAllData()
-    } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { message?: string } } }
-      setError(apiErr.response?.data?.message || 'Brisanje usluge nije uspelo.')
+    } catch (err) {
+      setError(getError(err, 'Brisanje nije uspelo.'))
     }
+    setDeleteUrl('')
   }
 
   const openCreateFrame = () => {
@@ -203,6 +191,7 @@ export function AdminDashboard() {
       brand_id: brands[0] ? String(brands[0].id) : '',
       category_id: categories[0] ? String(categories[0].id) : '',
     })
+    setFormError('')
     setFrameModalOpen(true)
   }
 
@@ -223,6 +212,7 @@ export function AdminDashboard() {
       is_available: Boolean(frm.is_available),
       imageFile: null,
     })
+    setFormError('')
     setFrameModalOpen(true)
   }
 
@@ -230,24 +220,21 @@ export function AdminDashboard() {
     e.preventDefault()
     setError('')
     setMessage('')
-    if (!frameForm.name.trim() || !frameForm.brand_id || !frameForm.category_id) {
-      setError('Naziv, brend i kategorija okvira su obavezni.')
-      return
-    }
+    setFormError('')
     setSavingFrame(true)
     try {
       const formData = new FormData()
       formData.append('brand_id', frameForm.brand_id)
       formData.append('category_id', frameForm.category_id)
       formData.append('name', frameForm.name.trim())
-      if (frameForm.model_code.trim()) formData.append('model_code', frameForm.model_code.trim())
-      if (frameForm.shape.trim()) formData.append('shape', frameForm.shape.trim())
-      if (frameForm.material.trim()) formData.append('material', frameForm.material.trim())
-      if (frameForm.color.trim()) formData.append('color', frameForm.color.trim())
+      formData.append('model_code', frameForm.model_code.trim())
+      formData.append('shape', frameForm.shape.trim())
+      formData.append('material', frameForm.material.trim())
+      formData.append('color', frameForm.color.trim())
       formData.append('gender', frameForm.gender)
-      formData.append('price_from', String(Number(frameForm.price_from) || 0))
-      formData.append('price_to', String(Number(frameForm.price_to) || 0))
-      if (frameForm.description.trim()) formData.append('description', frameForm.description.trim())
+      formData.append('price_from', frameForm.price_from)
+      formData.append('price_to', frameForm.price_to)
+      formData.append('description', frameForm.description.trim())
       formData.append('is_available', frameForm.is_available ? '1' : '0')
       if (frameForm.imageFile) {
         formData.append('image', frameForm.imageFile)
@@ -263,24 +250,10 @@ export function AdminDashboard() {
       }
       setFrameModalOpen(false)
       await loadAllData()
-    } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { message?: string } } }
-      setError(apiErr.response?.data?.message || 'Čuvanje okvira nije uspelo.')
+    } catch (err) {
+      setFormError(getError(err, 'Čuvanje okvira nije uspelo.'))
     } finally {
       setSavingFrame(false)
-    }
-  }
-
-  const handleDeleteFrame = async (id: number) => {
-    setError('')
-    setMessage('')
-    try {
-      const res = await api.delete(`/frames/${id}`)
-      setMessage(res.data?.message || 'Sistem je obrisao okvir.')
-      await loadAllData()
-    } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { message?: string } } }
-      setError(apiErr.response?.data?.message || 'Brisanje okvira nije uspelo.')
     }
   }
 
@@ -291,22 +264,8 @@ export function AdminDashboard() {
       const res = await api.patch(`/users/${userId}/role`, { role })
       setMessage(res.data?.message || 'Uloga korisnika je promenjena.')
       await loadAllData()
-    } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { message?: string } } }
-      setError(apiErr.response?.data?.message || 'Promena uloge nije uspela.')
-    }
-  }
-
-  const handleDeleteUser = async (userId: number) => {
-    setError('')
-    setMessage('')
-    try {
-      const res = await api.delete(`/users/${userId}`)
-      setMessage(res.data?.message || 'Korisnik je obrisan.')
-      await loadAllData()
-    } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { message?: string } } }
-      setError(apiErr.response?.data?.message || 'Brisanje korisnika nije uspelo.')
+    } catch (err) {
+      setError(getError(err, 'Promena uloge nije uspela.'))
     }
   }
 
@@ -334,7 +293,7 @@ export function AdminDashboard() {
           <Button variant="outline" onClick={() => openEditService(item)}>
             Izmeni
           </Button>
-          <Button variant="danger" onClick={() => handleDeleteService(item.id)}>
+          <Button variant="danger" onClick={() => setDeleteUrl(`/services/${item.id}`)}>
             Obriši
           </Button>
         </div>
@@ -372,7 +331,7 @@ export function AdminDashboard() {
     },
     {
       header: 'Dostupnost',
-      render: (item) => <StatusBadge status={item.is_available ? 'Dostupan' : 'Nedostupan'} />,
+      render: (item) => <StatusBadge status={item.is_available ? 'U radnji' : 'Nije u radnji'} />,
     },
     {
       header: 'Akcije',
@@ -381,7 +340,7 @@ export function AdminDashboard() {
           <Button variant="outline" onClick={() => openEditFrame(item)}>
             Izmeni
           </Button>
-          <Button variant="danger" onClick={() => handleDeleteFrame(item.id)}>
+          <Button variant="danger" onClick={() => setDeleteUrl(`/frames/${item.id}`)}>
             Obriši
           </Button>
         </div>
@@ -422,7 +381,7 @@ export function AdminDashboard() {
     {
       header: 'Akcije',
       render: (item) => (
-        <Button variant="danger" onClick={() => handleDeleteUser(item.id)}>
+        <Button variant="danger" onClick={() => setDeleteUrl(`/users/${item.id}`)}>
           Obriši
         </Button>
       ),
@@ -434,28 +393,11 @@ export function AdminDashboard() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Administratorski panel</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Pregled statistike, upravljanje uslugama, okvirima i korisničkim nalozima.
+          Pregled statistike, upravljanje uslugama, okvirima, kategorijama, brendovima i korisnicima.
         </p>
       </div>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-500">Termina danas</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{stats.appointments_today}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-500">Na čekanju</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{stats.appointments_pending}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-500">Online ovog meseca</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{stats.online_this_month}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-500">Ukupno okvira</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{stats.frames_total}</p>
-        </div>
-      </div>
+      <StatsCards stats={stats} />
 
       {message && (
         <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
@@ -494,6 +436,28 @@ export function AdminDashboard() {
           </button>
           <button
             type="button"
+            onClick={() => setActiveTab('categories')}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+              activeTab === 'categories'
+                ? 'bg-teal-700 text-white'
+                : 'bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            Kategorije
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('brands')}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+              activeTab === 'brands'
+                ? 'bg-teal-700 text-white'
+                : 'bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            Brendovi
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab('users')}
             className={`rounded-lg px-4 py-2 text-sm font-medium ${
               activeTab === 'users'
@@ -502,6 +466,28 @@ export function AdminDashboard() {
             }`}
           >
             Korisnici
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('orders')}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+              activeTab === 'orders'
+                ? 'bg-teal-700 text-white'
+                : 'bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            Prodaja
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('newsletter')}
+            className={`rounded-lg px-4 py-2 text-sm font-medium ${
+              activeTab === 'newsletter'
+                ? 'bg-teal-700 text-white'
+                : 'bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            Newsletter
           </button>
         </div>
 
@@ -535,6 +521,22 @@ export function AdminDashboard() {
             />
           )}
 
+          {activeTab === 'categories' && (
+            <NameTable
+              key="categories"
+              url="/categories"
+              items={categories}
+              hasDescription
+              onChange={loadAllData}
+            />
+          )}
+
+          {activeTab === 'brands' && (
+            <NameTable key="brands" url="/brands" items={brands} onChange={loadAllData} />
+          )}
+
+          {activeTab === 'orders' && <OrdersPanel />}
+          {activeTab === 'newsletter' && <NewsletterPanel />}
           {activeTab === 'users' && (
             <DataTable
               columns={userColumns}
@@ -552,25 +554,30 @@ export function AdminDashboard() {
         onClose={() => setServiceModalOpen(false)}
       >
         <form onSubmit={handleSaveService} className="space-y-4">
+          {formError && <p className="text-sm text-red-700">{formError}</p>}
           <Input
             label="Naziv usluge *"
+            required
             value={serviceForm.name}
             onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })}
           />
           <Input
-            label="Opis"
+            label="Opis *"
+            required
             value={serviceForm.description}
             onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })}
           />
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
               label="Cena (RSD) *"
+              required
               type="number"
               value={serviceForm.price}
               onChange={(e) => setServiceForm({ ...serviceForm, price: e.target.value })}
             />
             <Input
               label="Trajanje (min) *"
+              required
               type="number"
               value={serviceForm.duration_minutes}
               onChange={(e) =>
@@ -603,6 +610,7 @@ export function AdminDashboard() {
         onClose={() => setFrameModalOpen(false)}
       >
         <form onSubmit={handleSaveFrame} className="space-y-4">
+          {formError && <p className="text-sm text-red-700">{formError}</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1">
               <label htmlFor="admin-frame-brand" className="text-sm font-medium text-slate-700">
@@ -610,6 +618,7 @@ export function AdminDashboard() {
               </label>
               <select
                 id="admin-frame-brand"
+                required
                 value={frameForm.brand_id}
                 onChange={(e) => setFrameForm({ ...frameForm, brand_id: e.target.value })}
                 className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
@@ -629,6 +638,7 @@ export function AdminDashboard() {
               </label>
               <select
                 id="admin-frame-category"
+                required
                 value={frameForm.category_id}
                 onChange={(e) => setFrameForm({ ...frameForm, category_id: e.target.value })}
                 className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
@@ -646,11 +656,13 @@ export function AdminDashboard() {
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
               label="Naziv modela *"
+              required
               value={frameForm.name}
               onChange={(e) => setFrameForm({ ...frameForm, name: e.target.value })}
             />
             <Input
-              label="Šifra modela"
+              label="Šifra modela *"
+              required
               value={frameForm.model_code}
               onChange={(e) => setFrameForm({ ...frameForm, model_code: e.target.value })}
             />
@@ -658,17 +670,20 @@ export function AdminDashboard() {
 
           <div className="grid gap-3 sm:grid-cols-3">
             <Input
-              label="Oblik"
+              label="Oblik *"
+              required
               value={frameForm.shape}
               onChange={(e) => setFrameForm({ ...frameForm, shape: e.target.value })}
             />
             <Input
-              label="Materijal"
+              label="Materijal *"
+              required
               value={frameForm.material}
               onChange={(e) => setFrameForm({ ...frameForm, material: e.target.value })}
             />
             <Input
-              label="Boja"
+              label="Boja *"
+              required
               value={frameForm.color}
               onChange={(e) => setFrameForm({ ...frameForm, color: e.target.value })}
             />
@@ -677,7 +692,7 @@ export function AdminDashboard() {
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="flex flex-col gap-1">
               <label htmlFor="admin-frame-gender" className="text-sm font-medium text-slate-700">
-                Pol
+                Namena
               </label>
               <select
                 id="admin-frame-gender"
@@ -685,19 +700,23 @@ export function AdminDashboard() {
                 onChange={(e) => setFrameForm({ ...frameForm, gender: e.target.value })}
                 className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
               >
-                <option value="unisex">Uniseks</option>
-                <option value="male">Muški</option>
-                <option value="female">Ženski</option>
+                {Object.entries(GENDERS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </div>
             <Input
-              label="Cena od (RSD)"
+              label="Cena od (RSD) *"
+              required
               type="number"
               value={frameForm.price_from}
               onChange={(e) => setFrameForm({ ...frameForm, price_from: e.target.value })}
             />
             <Input
-              label="Cena do (RSD)"
+              label="Cena do (RSD) *"
+              required
               type="number"
               value={frameForm.price_to}
               onChange={(e) => setFrameForm({ ...frameForm, price_to: e.target.value })}
@@ -731,7 +750,7 @@ export function AdminDashboard() {
               checked={frameForm.is_available}
               onChange={(e) => setFrameForm({ ...frameForm, is_available: e.target.checked })}
             />
-            Dostupan u katalogu
+            Trenutno u radnji
           </label>
 
           <div className="flex justify-end gap-3 pt-2">
@@ -744,7 +763,13 @@ export function AdminDashboard() {
           </div>
         </form>
       </Modal>
-      <SalesAnalyticsPanel />
+
+      <ConfirmModal
+        isOpen={deleteUrl !== ''}
+        text="Da li ste sigurni da želite da obrišete?"
+        onConfirm={handleDelete}
+        onClose={() => setDeleteUrl('')}
+      />
     </div>
   )
 }

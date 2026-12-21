@@ -3,8 +3,11 @@ import api from '../api/axios'
 import { Button } from '../components/Button'
 import { Input } from '../components/Input'
 import { useAuth } from '../context/AuthContext'
+import { getError } from '../utils'
+import { usePageTitle } from '../usePageTitle'
 
 export function Profile() {
+  usePageTitle('Moj profil', 'Podaci o nalogu.')
   const { user, roleName, updateUser } = useAuth()
 
   const [firstName, setFirstName] = useState('')
@@ -27,8 +30,8 @@ export function Profile() {
     setMessage('')
     setError('')
 
-    if (!firstName.trim() || !lastName.trim()) {
-      setError('Ime i prezime su obavezni.')
+    if (!firstName.trim() || !lastName.trim() || !phone.trim()) {
+      setError('Ime, prezime i telefon su obavezni.')
       return
     }
 
@@ -37,15 +40,15 @@ export function Profile() {
       const res = await api.put('/profile', {
         first_name: firstName.trim(),
         last_name: lastName.trim(),
-        phone: phone.trim() || null,
+        phone: phone.trim(),
       })
       const updated = res.data?.user ?? res.data?.data ?? res.data
       if (updated && typeof updated === 'object') {
         updateUser(updated)
       }
       setMessage('Profil je uspešno ažuriran.')
-    } catch {
-      setError('Nije moguće sačuvati izmene profila.')
+    } catch (err) {
+      setError(getError(err, 'Nije moguće sačuvati izmene profila.'))
     } finally {
       setSaving(false)
     }
@@ -97,7 +100,7 @@ export function Profile() {
               />
             </div>
             <Input
-              label="Broj telefona"
+              label="Broj telefona *"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
             />

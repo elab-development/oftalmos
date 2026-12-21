@@ -33,10 +33,9 @@ export interface RegisterPayload {
   first_name: string
   last_name: string
   email: string
-  phone?: string
+  phone: string
   password: string
-  password_confirmation: string
-  privacy_accepted?: boolean
+  privacy_accepted: boolean
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)

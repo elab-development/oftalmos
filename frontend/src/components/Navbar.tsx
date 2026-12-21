@@ -19,7 +19,7 @@ export function Navbar() {
     }`
 
   return (
-    <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/95 backdrop-blur-md">
+    <header className="top-0 z-30 md:sticky border-b border-stone-200/80 bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link to="/" className="group flex shrink-0 items-center gap-2.5">
           <img
@@ -46,6 +46,9 @@ export function Navbar() {
           </NavLink>
           <NavLink to="/okviri" className={navLinkClass}>
             Okviri
+          </NavLink>
+          <NavLink to="/kontakt" className={navLinkClass}>
+            Kontakt
           </NavLink>
 
           {isAuthenticated && roleName === 'PATIENT' && (

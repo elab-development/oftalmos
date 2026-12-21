@@ -21,7 +21,7 @@ export function Modal({ isOpen, title, onClose, children }: ModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-2xs">
-      <div className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-xl">
+      <div className="w-full max-h-[90vh] max-w-lg overflow-y-auto rounded-2xl border border-stone-200 bg-white p-6 shadow-xl">
         <div className="mb-4 flex items-center justify-between border-b border-stone-200/80 pb-3.5">
           <h3 className="text-lg font-semibold tracking-tight text-slate-900">{title}</h3>
           <button

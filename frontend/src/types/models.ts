@@ -46,8 +46,7 @@ export interface Frame {
   price_from: string | number
   price_to: string | number
   description?: string | null
-  image_url?: string | null
-  is_active: boolean
+  image_path?: string | null
   category?: Category | string | null
   category_id?: number | string
   brand_id?: number | string
@@ -55,14 +54,60 @@ export interface Frame {
   shape?: string | null
   color?: string | null
   is_available?: boolean
+  reviews_avg_rating?: string | number | null
+  reviews_count?: number
+  reviews?: Review[]
+}
+
+export interface Review {
+  id: number
+  rating: number
+  comment: string
+  user?: { id: number; first_name: string }
+}
+
+export interface Accessory {
+  id: number
+  name: string
+  price: string | number
+  is_upgrade: boolean
+}
+
+export interface OrderItem {
+  id: number
+  name: string
+  price: string | number
+  quantity: number
+}
+
+export interface Order {
+  id: number
+  contact_name: string
+  contact_phone: string
+  address?: string | null
+  payment_method: string
+  channel: string
+  coupon_code?: string | null
+  discount: string | number
+  total: string | number
+  status: string
+  created_at: string
+  items: OrderItem[]
+}
+
+export interface Subscriber {
+  id: number
+  email: string
+  audience: string
+  created_at: string
 }
 
 export type AppointmentStatus =
-  | 'scheduled'
   | 'completed'
   | 'cancelled'
   | 'pending'
   | 'confirmed'
+  | 'rejected'
   | string
 
 export interface Appointment {
@@ -70,12 +115,10 @@ export interface Appointment {
   patient_id?: number
   doctor_id?: number
   service_id: number
-  appointment_date?: string
-  appointment_time?: string
   date?: string
   time?: string
+  source?: string
   status: AppointmentStatus
-  notes?: string | null
   note?: string | null
   contact_name?: string | null
   contact_phone?: string | null
@@ -126,9 +169,8 @@ export interface AuditLog {
   user?: User | null
 }
 export interface AdminStats {
-  total_users?: number
-  total_appointments?: number
-  total_services?: number
-  total_frames?: number
-  [key: string]: number | string | undefined
+  appointments_today: number
+  appointments_pending: number
+  online_this_month: number
+  frames_total: number
 }

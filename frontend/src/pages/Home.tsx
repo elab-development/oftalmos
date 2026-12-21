@@ -4,8 +4,10 @@ import api from '../api/axios'
 import { FrameCard } from '../components/FrameCard'
 import { useAuth } from '../context/AuthContext'
 import type { Frame, Service } from '../types/models'
+import { usePageTitle } from '../usePageTitle'
 
 export function Home() {
+  usePageTitle('Oftalmolog i optika', 'Oftalmološki pregledi, određivanje dioptrije, online zakazivanje termina i okviri za naočare u ordinaciji Oftalmos u Paraćinu.')
   const { isAuthenticated, roleName } = useAuth()
   const [services, setServices] = useState<Service[]>([])
   const [frames, setFrames] = useState<Frame[]>([])
@@ -25,7 +27,7 @@ export function Home() {
         if (framesRes.status === 'fulfilled') {
           const rawFrames = framesRes.value.data
           const list: Frame[] = Array.isArray(rawFrames) ? rawFrames : rawFrames.data ?? []
-          setFrames(list.filter((item) => item.is_active !== false).slice(0, 3))
+          setFrames(list.filter((item) => item.is_available).slice(0, 3))
         }
       })
       .finally(() => {
@@ -97,7 +99,7 @@ export function Home() {
                   Studio &amp; Optika
                 </span>
                 <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-teal-900 shadow-2xs">
-                  Digitalni nalazi
+                  Pon–pet 08–13h
                 </span>
               </div>
 
@@ -109,8 +111,7 @@ export function Home() {
                   Ručno birani acetat, titan i kombinovani modeli
                 </p>
                 <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-stone-500">
-                  Prostor spreman za studijske fotografije naočara i detaljan prikaz staklenih
-                  opcija.
+                  Okviri za odrasle i decu, koje možete probati i kupiti u našoj radnji.
                 </p>
               </div>
 
@@ -120,8 +121,8 @@ export function Home() {
                   <p className="text-[11px] text-stone-500">Preciznost</p>
                 </div>
                 <div>
-                  <p className="text-base font-semibold text-slate-900">E-nalazi</p>
-                  <p className="text-[11px] text-stone-500">Na jednom mestu</p>
+                  <p className="text-base font-semibold text-slate-900">08–13h</p>
+                  <p className="text-[11px] text-stone-500">Radnim danima</p>
                 </div>
                 <div>
                   <p className="text-base font-semibold text-slate-900">Od–Do</p>
@@ -150,10 +151,10 @@ export function Home() {
 
         {loading ? (
           <div className="mt-6 grid gap-5 md:grid-cols-3">
-            {[1, 2, 3].map((item) => (
+            {['a', 'b', 'c'].map((item) => (
               <div
                 key={item}
-                className="h-44 animate-pulse rounded-2xl border border-stone-200 bg-white p-6"
+                className="h-60 animate-pulse rounded-2xl border border-stone-200 bg-white p-6"
               />
             ))}
           </div>
@@ -162,7 +163,7 @@ export function Home() {
             {services.map((service) => (
               <div
                 key={service.id}
-                className="flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-6 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-md"
+                className="flex min-h-60 flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-6 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-md"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -216,10 +217,10 @@ export function Home() {
 
         {loading ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((item) => (
+            {['a', 'b', 'c'].map((item) => (
               <div
                 key={item}
-                className="h-72 animate-pulse rounded-2xl border border-stone-200 bg-white p-5"
+                className="h-[28rem] animate-pulse rounded-2xl border border-stone-200 bg-white p-5"
               />
             ))}
           </div>

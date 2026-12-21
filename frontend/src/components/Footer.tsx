@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-
-type AudienceGroup = 'Mladi' | 'Roditelji i deca' | 'Stariji pacijenti'
+import api from '../api/axios'
+import { AUDIENCES, getError } from '../utils'
 
 function InstagramLogo() {
   return (
@@ -28,12 +28,12 @@ function InstagramLogo() {
 
 export function Footer() {
   const [email, setEmail] = useState('')
-  const [audience, setAudience] = useState<AudienceGroup>('Mladi')
+  const [audience, setAudience] = useState('mladi')
   const [consent, setConsent] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
 
-  const handleSubscribe = (e: FormEvent) => {
+  const handleSubscribe = async (e: FormEvent) => {
     e.preventDefault()
     setStatusMessage('')
     setErrorMessage('')
@@ -49,18 +49,14 @@ export function Footer() {
       return
     }
 
-    const existingRaw = localStorage.getItem('oftalmos_newsletter_subscribers')
-    const existing = existingRaw ? (JSON.parse(existingRaw) as Array<Record<string, string>>) : []
-    existing.push({
-      email: trimmed,
-      audience,
-      subscribedAt: new Date().toISOString(),
-    })
-    localStorage.setItem('oftalmos_newsletter_subscribers', JSON.stringify(existing))
-
-    setEmail('')
-    setConsent(false)
-    setStatusMessage(`Prijava za grupu „${audience}” je sačuvana.`)
+    try {
+      const res = await api.post('/newsletter', { email: trimmed, audience, privacy_accepted: consent })
+      setStatusMessage(res.data.message)
+      setEmail('')
+      setConsent(false)
+    } catch (err) {
+      setErrorMessage(getError(err, 'Prijava na newsletter nije uspela.'))
+    }
   }
 
   return (
@@ -80,7 +76,13 @@ export function Footer() {
               </span>
             </div>
             <p style={{ color: '#334155' }} className="mt-3 text-sm leading-relaxed">
-              Oftalmološka ordinacija i optika u Paraćinu (pon–pet, 08:00–13:00).
+              Oftalmološka ordinacija i optika. Vojvode Bojovića 16, Paraćin (pon–pet, 08:00–13:00).
+            </p>
+
+            <p className="mt-2 text-sm">
+              <a href="tel:+381646717092" style={{ color: '#334155' }} className="hover:underline">
+                Telefon: 064 671 7092
+              </a>
             </p>
 
             <a
@@ -123,6 +125,11 @@ export function Footer() {
                   Zakazivanje
                 </Link>
               </li>
+              <li>
+                <Link to="/kontakt" style={{ color: '#334155' }} className="hover:text-teal-900 hover:underline">
+                  Kontakt
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -148,6 +155,7 @@ export function Footer() {
             <form onSubmit={handleSubscribe} className="mt-3 space-y-2.5">
               <input
                 type="email"
+                aria-label="E-mail adresa za newsletter"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="vas.email@primer.com"
@@ -156,14 +164,17 @@ export function Footer() {
               />
 
               <select
+                aria-label="Ciljna grupa"
                 value={audience}
-                onChange={(e) => setAudience(e.target.value as AudienceGroup)}
+                onChange={(e) => setAudience(e.target.value)}
                 style={{ color: '#0f172a', backgroundColor: '#ffffff' }}
                 className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
               >
-                <option value="Mladi">Mladi</option>
-                <option value="Roditelji i deca">Roditelji i deca</option>
-                <option value="Stariji pacijenti">Stariji pacijenti</option>
+                {Object.entries(AUDIENCES).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
 
               <label style={{ color: '#334155' }} className="flex items-start gap-2 text-xs">
@@ -191,7 +202,7 @@ export function Footer() {
           className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-stone-200 pt-5 text-xs sm:flex-row"
         >
           <span>© {new Date().getFullYear()} Oftalmos</span>
-          <span>Paraćin</span>
+          <span>Vojvode Bojovića 16, Paraćin</span>
         </div>
       </div>
     </footer>

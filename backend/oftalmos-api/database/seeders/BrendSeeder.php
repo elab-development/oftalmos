@@ -21,6 +21,7 @@ class BrendSeeder extends Seeder
             'Emporio Sport',
             'Metro',
             'Solo',
+            'ActionMan',
         ];
 
         foreach ($brendovi as $brend) {

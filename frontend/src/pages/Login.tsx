@@ -3,8 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../components/Button'
 import { Input } from '../components/Input'
 import { useAuth } from '../context/AuthContext'
+import { usePageTitle } from '../usePageTitle'
 
 export function Login() {
+  usePageTitle('Prijava', 'Prijava na nalog ordinacije Oftalmos za zakazivanje pregleda.')
   const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()

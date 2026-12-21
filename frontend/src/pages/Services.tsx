@@ -4,8 +4,10 @@ import api from '../api/axios'
 import { Input } from '../components/Input'
 import { useAuth } from '../context/AuthContext'
 import type { Service } from '../types/models'
+import { usePageTitle } from '../usePageTitle'
 
 export function Services() {
+  usePageTitle('Usluge i cene pregleda', 'Kompletan oftalmološki pregled, kontrola i određivanje dioptrije u Paraćinu. Cene i trajanje pregleda u ordinaciji Oftalmos.')
   const { isAuthenticated, roleName } = useAuth()
   const [services, setServices] = useState<Service[]>([])
   const [search, setSearch] = useState('')

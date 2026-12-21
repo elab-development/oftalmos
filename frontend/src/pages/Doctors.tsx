@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
+import { usePageTitle } from '../usePageTitle'
 
 export function Doctors() {
+  usePageTitle('Lekari', 'Lekari ordinacije Oftalmos u Paraćinu.')
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">

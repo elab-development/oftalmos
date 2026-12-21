@@ -24,16 +24,24 @@ export function StatusBadge({
   }
 
   const statusMap: Record<AppointmentStatus, { text: string; classes: string }> = {
-    scheduled: {
-      text: 'Zakazan',
+    pending: {
+      text: 'Na čekanju',
+      classes: 'bg-amber-50 text-amber-800 ring-1 ring-amber-600/20',
+    },
+    confirmed: {
+      text: 'Potvrđeno',
       classes: 'bg-sky-50 text-sky-800 ring-1 ring-sky-600/20',
     },
+    rejected: {
+      text: 'Odbijeno',
+      classes: 'bg-red-50 text-red-700 ring-1 ring-red-600/20',
+    },
     completed: {
-      text: 'Završen',
+      text: 'Završeno',
       classes: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-600/20',
     },
     cancelled: {
-      text: 'Otkazan',
+      text: 'Otkazano',
       classes: 'bg-red-50 text-red-700 ring-1 ring-red-600/20',
     },
   }

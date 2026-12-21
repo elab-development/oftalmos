@@ -14,6 +14,8 @@ class DatabaseSeeder extends Seeder
             UslugaSeeder::class,
             KategorijaSeeder::class,
             BrendSeeder::class,
+            OkvirSeeder::class,
+            ProdavnicaSeeder::class,
         ]);
     }
 }

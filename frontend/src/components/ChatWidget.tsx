@@ -66,7 +66,7 @@ const CHAT_TOPICS: TopicItem[] = [
       {
         question: 'Mogu li posle određivanja dioptrije odmah da izaberem okvir?',
         answer:
-          'Da, na stranici Okviri možete unapred pogledati modele, brendove i okvirne cene, a u dogovoru sa optikom uskladiti izbor prema receptu.',
+          'Da, na stranici Okviri možete unapred pogledati modele, brendove i okvirne cene, a okvir probati i kupiti u našoj radnji.',
       },
     ],
   },
@@ -104,7 +104,7 @@ const CHAT_TOPICS: TopicItem[] = [
       {
         question: 'Šta ako je ostalo manje od 24 sata do termina?',
         answer:
-          'Otkazivanje je predviđeno do 24 sata unapred — ako imate hitnu prepreku bliže terminu, najbolje je da se što pre javite ordinaciji.',
+          'Otkazivanje je predviđeno do 24 sata unapred — ako imate hitnu prepreku bliže terminu, najbolje je da što pre pozovete ordinaciju na 064 671 7092.',
       },
       {
         question: 'Kako da zakažem novi termin nakon što otkažem stari?',
@@ -114,7 +114,7 @@ const CHAT_TOPICS: TopicItem[] = [
       {
         question: 'Da li otkazani termin ostaje vidljiv u mojoj listi?',
         answer:
-          'Da, u pregledu vaših termina možete videti status termina (zakazan, završen ili otkazan).',
+          'Da, u pregledu vaših termina možete videti status termina (na čekanju, potvrđen, odbijen, završen ili otkazan).',
       },
     ],
   },
@@ -123,7 +123,7 @@ const CHAT_TOPICS: TopicItem[] = [
     topic: 'Cene i okviri',
     question: 'Koliko koštaju pregledi i kako se kreću cene okvira?',
     answer:
-      'Tačne cene pregleda i trajanje u minutima prikazani su na stranici Usluge, dok je kod okvira u katalogu prikazan cenovni raspon od–do.',
+      'Tačne cene pregleda i trajanje u minutima prikazani su na stranici Usluge, dok je kod okvira u katalogu prikazan cenovni raspon od–do. Sajt je katalog, a okviri se kupuju u našoj radnji.',
     followUps: [
       {
         question: 'Zašto kod okvira piše raspon cene od–do, a ne jedna fiksna cena?',
@@ -138,7 +138,7 @@ const CHAT_TOPICS: TopicItem[] = [
       {
         question: 'Mogu li da filtriram okvire po brendu, kategoriji ili ceni?',
         answer:
-          'Da, na stranici Okviri možete pretraživati modele, filtrirati ih po kategoriji, brendu ili polu i sortirati po ceni.',
+          'Da, na stranici Okviri možete pretraživati modele, filtrirati ih po kategoriji, brendu, polu, obliku i ceni i sačuvati u listu želja.',
       },
     ],
   },
@@ -147,7 +147,7 @@ const CHAT_TOPICS: TopicItem[] = [
     topic: 'Ordinacija i radno vreme',
     question: 'Kada ordinacija radi i gde se nalazi u Paraćinu?',
     answer:
-      'Ordinacija Oftalmos radi u Paraćinu od ponedeljka do petka u terminu od 08:00 do 13:00.',
+      'Ordinacija Oftalmos se nalazi u ulici Vojvode Bojovića 16 u Paraćinu i radi od ponedeljka do petka od 08:00 do 13:00.',
     followUps: [
       {
         question: 'Da li ordinacija radi vikendom?',
@@ -225,9 +225,23 @@ export function ChatWidget() {
           .split(/\s+/)
           .filter((w) => w.length > 3)
           .some((word) => hay.includes(word))
-      }) ?? CHAT_TOPICS[0]
+      })
 
     setInputText('')
+
+    if (!matched) {
+      setMessages((prev) => [
+        ...prev,
+        { id: `u-${Date.now()}`, sender: 'user', text: trimmed },
+        {
+          id: `b-${Date.now()}`,
+          sender: 'bot',
+          text: 'Nemam odgovor na to pitanje. Izaberite neku od tema iznad ili nas pozovite na 064 671 7092.',
+        },
+      ])
+      return
+    }
+
     appendTopicResponse(trimmed, matched)
   }
 
@@ -314,6 +328,7 @@ export function ChatWidget() {
           >
             <input
               type="text"
+              aria-label="Vaše pitanje"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               placeholder="Pitajte za pregled, termin ili cenu..."

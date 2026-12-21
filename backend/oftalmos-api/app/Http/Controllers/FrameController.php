@@ -11,7 +11,9 @@ class FrameController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Frame::with(['category', 'brand']);
+        $query = Frame::with(['category', 'brand'])
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews');
 
         if ($request->filled('search')) {
             $search = '%'.$request->search.'%';
@@ -62,7 +64,9 @@ class FrameController extends Controller
 
     public function show(Frame $frame)
     {
-        return response()->json($frame->load(['category', 'brand']));
+        $frame->load(['category', 'brand', 'reviews.user:id,first_name']);
+
+        return response()->json($frame);
     }
 
     public function store(FrameRequest $request)

@@ -2,16 +2,20 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/axios'
 import { Button } from '../components/Button'
+import { ConfirmModal } from '../components/ConfirmModal'
 import { DataTable, type Column } from '../components/DataTable'
 import { StatusBadge } from '../components/StatusBadge'
 import type { Appointment } from '../types/models'
+import { formatDate, getError } from '../utils'
+import { usePageTitle } from '../usePageTitle'
 
 export function MyAppointments() {
+  usePageTitle('Moji termini', 'Pregled zakazanih termina.')
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  const [cancellingId, setCancellingId] = useState<number | null>(null)
+  const [cancelId, setCancelId] = useState<number | null>(null)
 
   const loadAppointments = () => {
     setLoading(true)
@@ -35,19 +39,17 @@ export function MyAppointments() {
     loadAppointments()
   }, [])
 
-  const handleCancel = async (id: number) => {
-    setCancellingId(id)
+  const handleCancel = async () => {
     setMessage('')
     setError('')
     try {
-      await api.patch(`/appointments/${id}/cancel`)
-      setMessage('Termin je otkazan.')
+      const res = await api.patch(`/appointments/${cancelId}/cancel`)
+      setMessage(res.data.message)
       loadAppointments()
-    } catch {
-      setError('Otkazivanje termina nije uspelo.')
-    } finally {
-      setCancellingId(null)
+    } catch (err) {
+      setError(getError(err, 'Otkazivanje termina nije uspelo.'))
     }
+    setCancelId(null)
   }
 
   const columns: Column<Appointment>[] = [
@@ -61,7 +63,7 @@ export function MyAppointments() {
     },
     {
       header: 'Datum i vreme',
-      render: (item) => `${item.appointment_date} • ${item.appointment_time}`,
+      render: (item) => formatDate(item.date, item.time),
     },
     {
       header: 'Status',
@@ -69,17 +71,13 @@ export function MyAppointments() {
     },
     {
       header: 'Napomena',
-      render: (item) => item.notes || '—',
+      render: (item) => item.note || '—',
     },
     {
       header: 'Akcija',
       render: (item) =>
-        item.status === 'scheduled' ? (
-          <Button
-            variant="danger"
-            loading={cancellingId === item.id}
-            onClick={() => handleCancel(item.id)}
-          >
+        item.status === 'pending' || item.status === 'confirmed' ? (
+          <Button variant="danger" onClick={() => setCancelId(item.id)}>
             Otkaži
           </Button>
         ) : (
@@ -129,6 +127,13 @@ export function MyAppointments() {
             emptyMessage="Trenutno nemate zakazanih termina."
           />
         )}
+
+        <ConfirmModal
+          isOpen={cancelId !== null}
+          text="Da li želite da otkažete pregled?"
+          onConfirm={handleCancel}
+          onClose={() => setCancelId(null)}
+        />
       </div>
     </div>
   )

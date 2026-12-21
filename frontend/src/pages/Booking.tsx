@@ -5,8 +5,11 @@ import { Button } from '../components/Button'
 import { Input } from '../components/Input'
 import { useAuth } from '../context/AuthContext'
 import type { Service } from '../types/models'
+import { getError } from '../utils'
+import { usePageTitle } from '../usePageTitle'
 
 export function Booking() {
+  usePageTitle('Zakazivanje pregleda', 'Online zakazivanje oftalmološkog pregleda u ordinaciji Oftalmos u Paraćinu.')
   const { user } = useAuth()
   const navigate = useNavigate()
 
@@ -46,39 +49,30 @@ export function Booking() {
       })
   }, [])
 
-  useEffect(() => {
+  const loadSlots = () => {
+    setSelectedTime('')
     if (!serviceId || !date) {
       setSlots([])
-      setSelectedTime('')
       return
     }
 
     setLoadingSlots(true)
-    setSelectedTime('')
     api
-      .get('/appointments/available-slots', {
-        params: { service_id: serviceId, date },
-      })
+      .get('/appointments/available-slots', { params: { service_id: serviceId, date } })
       .then((res) => {
-        const raw = res.data
-        const list = Array.isArray(raw)
-          ? raw
-          : Array.isArray(raw?.slots)
-            ? raw.slots
-            : Array.isArray(raw?.data)
-              ? raw.data
-              : []
-        const normalized = list.map((item: string | { time?: string; slot?: string }) =>
-          typeof item === 'string' ? item : item.time ?? item.slot ?? ''
-        ).filter(Boolean)
-        setSlots(normalized)
+        setSlots(res.data.slots)
       })
-      .catch(() => {
+      .catch((err) => {
         setSlots([])
+        setError(getError(err, 'Nije moguće učitati termine.'))
       })
       .finally(() => {
         setLoadingSlots(false)
       })
+  }
+
+  useEffect(() => {
+    loadSlots()
   }, [serviceId, date])
 
   const handleSubmit = async (e: FormEvent) => {
@@ -101,11 +95,9 @@ export function Booking() {
         note: note.trim() || null,
       })
       navigate('/moji-termini', { replace: true })
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Zakazivanje termina nije uspelo.'
-      setError(msg)
+    } catch (err) {
+      setError(getError(err, 'Zakazivanje termina nije uspelo.'))
+      loadSlots()
     } finally {
       setSubmitting(false)
     }
@@ -154,6 +146,7 @@ export function Booking() {
               <Input
                 label="Datum *"
                 type="date"
+                min={new Date().toISOString().slice(0, 10)}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
               />
@@ -169,7 +162,7 @@ export function Booking() {
                 <p className="mt-2 text-xs text-stone-500">Učitavanje slobodnih termina...</p>
               ) : slots.length === 0 ? (
                 <p className="mt-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs text-stone-600">
-                  Nema slobodnih termina za izabrani datum i uslugu.
+                  Za izabrani datum nema slobodnih termina. Izaberite drugi datum.
                 </p>
               ) : (
                 <div className="mt-2.5 flex flex-wrap gap-2">

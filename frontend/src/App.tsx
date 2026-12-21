@@ -5,8 +5,10 @@ import { Navbar } from './components/Navbar'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AdminDashboard } from './pages/AdminDashboard'
 import { Booking } from './pages/Booking'
+import { Contact } from './pages/Contact'
 import { Doctors } from './pages/Doctors'
 import { EmployeeAppointments } from './pages/EmployeeAppointments'
+import { FrameDetail } from './pages/FrameDetail'
 import { Frames } from './pages/Frames'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
@@ -25,6 +27,8 @@ export function App() {
           <Route path="/" element={<Home />} />
           <Route path="/usluge" element={<Services />} />
           <Route path="/okviri" element={<Frames />} />
+          <Route path="/okviri/:slug" element={<FrameDetail />} />
+          <Route path="/kontakt" element={<Contact />} />
           <Route path="/lekari" element={<Doctors />} />
           <Route path="/prijava" element={<Login />} />
           <Route path="/registracija" element={<Register />} />
@@ -41,7 +45,7 @@ export function App() {
           <Route
             path="/zakazivanje"
             element={
-              <ProtectedRoute allowedRoles={['PATIENT', 'EMPLOYEE', 'ADMIN']}>
+              <ProtectedRoute allowedRoles={['PATIENT']}>
                 <Booking />
               </ProtectedRoute>
             }
@@ -50,7 +54,7 @@ export function App() {
           <Route
             path="/moji-termini"
             element={
-              <ProtectedRoute allowedRoles={['PATIENT', 'EMPLOYEE', 'ADMIN']}>
+              <ProtectedRoute allowedRoles={['PATIENT']}>
                 <MyAppointments />
               </ProtectedRoute>
             }

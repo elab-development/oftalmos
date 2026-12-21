@@ -3,8 +3,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../components/Button'
 import { Input } from '../components/Input'
 import { useAuth } from '../context/AuthContext'
+import { getError } from '../utils'
+import { usePageTitle } from '../usePageTitle'
 
 export function Register() {
+  usePageTitle('Registracija', 'Otvorite nalog i zakažite pregled u ordinaciji Oftalmos u Paraćinu preko interneta.')
   const { register } = useAuth()
   const navigate = useNavigate()
 
@@ -14,6 +17,7 @@ export function Register() {
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
+  const [privacyAccepted, setPrivacyAccepted] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -21,13 +25,18 @@ export function Register() {
     e.preventDefault()
     setError('')
 
-    if (!firstName.trim() || !lastName.trim() || !email.trim() || !password) {
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || !phone.trim() || !password) {
       setError('Popunite sva obavezna polja.')
       return
     }
 
     if (password !== passwordConfirmation) {
       setError('Lozinke se ne podudaraju.')
+      return
+    }
+
+    if (!privacyAccepted) {
+      setError('Potrebno je prihvatiti politiku privatnosti.')
       return
     }
 
@@ -39,14 +48,11 @@ export function Register() {
         email: email.trim(),
         phone: phone.trim(),
         password,
-        password_confirmation: passwordConfirmation,
+        privacy_accepted: privacyAccepted,
       })
       navigate('/', { replace: true })
-    } catch (err: unknown) {
-      const apiMessage =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Registracija nije uspela. Proverite unete podatke.'
-      setError(apiMessage)
+    } catch (err) {
+      setError(getError(err, 'Registracija nije uspela. Proverite unete podatke.'))
     } finally {
       setSubmitting(false)
     }
@@ -97,7 +103,7 @@ export function Register() {
             />
 
             <Input
-              label="Telefon"
+              label="Telefon *"
               name="phone"
               placeholder="+381 60 000 0000"
               value={phone}
@@ -120,6 +126,20 @@ export function Register() {
                 onChange={(e) => setPasswordConfirmation(e.target.value)}
               />
             </div>
+
+            <label className="flex items-start gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                name="privacy_accepted"
+                checked={privacyAccepted}
+                onChange={(e) => setPrivacyAccepted(e.target.checked)}
+                className="mt-1"
+              />
+              <span>
+                Saglasan/na sam sa politikom privatnosti: ime, telefon i e-mail čuvaju se samo radi
+                zakazivanja pregleda. *
+              </span>
+            </label>
 
             <Button type="submit" loading={submitting} className="w-full py-2.5">
               Registruj se

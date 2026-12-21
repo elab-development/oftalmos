@@ -1,45 +1,24 @@
-import api from '../api/axios'
-import { Button } from './Button'
+import { Link } from 'react-router-dom'
 import type { Brand, Category, Frame } from '../types/models'
-
-interface FrameWithImages extends Frame {
-  images?: string[]
-}
+import { frameUrl, GENDERS, STORAGE_URL } from '../utils'
 
 interface FrameCardProps {
-  frame: FrameWithImages
-  onSelect?: (frame: FrameWithImages) => void
+  frame: Frame
   isWishlisted?: boolean
   onToggleWishlist?: (frameId: number) => void
-  ratingAvg?: string
-  reviewsCount?: number
 }
-
-const API_BASE = (api.defaults.baseURL || 'http://localhost:8000/api').replace(/\/api\/?$/, '')
 
 function getName(value: string | Brand | Category | undefined | null): string {
   if (!value) return ''
   return typeof value === 'string' ? value : value.name
 }
 
-function getFrameImage(frame: FrameWithImages): string | null {
-  const raw = frame.image_url || frame.images?.[0]
-  if (!raw) return null
-  if (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('/')) {
-    return raw
-  }
-  return `${API_BASE}/storage/${raw.replace(/^storage\//, '')}`
-}
-
 export function FrameCard({
   frame,
-  onSelect,
   isWishlisted = false,
   onToggleWishlist,
-  ratingAvg = '4.8',
-  reviewsCount = 6,
 }: FrameCardProps) {
-  const imageSrc = getFrameImage(frame)
+  const imageSrc = frame.image_path ? `${STORAGE_URL}/${frame.image_path}` : null
   const brandName = getName(frame.brand)
   const categoryName = getName(frame.category)
   const title = frame.name ?? frame.model ?? ''
@@ -49,7 +28,7 @@ export function FrameCard({
       <div className="relative flex h-56 items-center justify-center overflow-hidden border-b border-stone-100 bg-gradient-to-b from-white via-stone-50/60 to-stone-100/70 p-5">
         {frame.gender && (
           <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-600 shadow-sm ring-1 ring-stone-200/80">
-            {frame.gender}
+            {GENDERS[frame.gender]}
           </span>
         )}
 
@@ -71,6 +50,7 @@ export function FrameCard({
         {imageSrc ? (
           <img
             src={imageSrc}
+            loading="lazy"
             alt={`${brandName} ${title}`.trim()}
             className="max-h-full max-w-full object-contain mix-blend-multiply transition duration-300 group-hover:scale-105"
           />
@@ -87,15 +67,17 @@ export function FrameCard({
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal-800">
               {brandName || 'Kolekcija'}
             </p>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-              ★ {ratingAvg}
-              <span className="font-normal text-amber-700/80">({reviewsCount})</span>
-            </span>
+            {Number(frame.reviews_count) > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                ★ {Number(frame.reviews_avg_rating).toFixed(1)}
+                <span className="font-normal text-amber-800">({frame.reviews_count})</span>
+              </span>
+            )}
           </div>
 
-          <h3 className="mt-1.5 text-lg font-bold tracking-tight text-slate-900">{title}</h3>
+          <h2 className="mt-1.5 text-lg font-bold tracking-tight text-slate-900">{title}</h2>
 
-          <p className="mt-1 line-clamp-1 text-xs text-slate-500">
+          <p className="mt-1 line-clamp-1 text-xs text-slate-600">
             {[categoryName, frame.shape, frame.material, frame.color]
               .filter(Boolean)
               .join(' · ')}
@@ -110,7 +92,7 @@ export function FrameCard({
 
         <div className="mt-5 flex items-center justify-between gap-3 border-t border-stone-100 pt-3.5">
           <div>
-            <p className="text-[10px] font-medium uppercase tracking-wider text-stone-400">
+            <p className="text-[10px] font-medium uppercase tracking-wider text-stone-600">
               Cena okvira
             </p>
             <p className="text-sm font-bold text-slate-900">
@@ -118,16 +100,13 @@ export function FrameCard({
               {Number(frame.price_to).toLocaleString('sr-RS')} RSD
             </p>
           </div>
-          {onSelect && (
-            <Button
-              type="button"
-              variant="outline"
-              className="px-4 py-1.5 text-xs"
-              onClick={() => onSelect(frame)}
-            >
-              Detalji
-            </Button>
-          )}
+          <Link
+            to={frameUrl(frame)}
+            aria-label={`Detalji: ${title}`}
+            className="rounded-lg border border-stone-300 bg-white px-4 py-1.5 text-xs font-medium text-slate-800 hover:bg-stone-50"
+          >
+            Detalji
+          </Link>
         </div>
       </div>
     </article>
