@@ -13,9 +13,219 @@ interface ReviewItem {
   comment: string
 }
 
+export type PriceCategoryKey = '1900-5000' | '5000-7500' | '7500-15000'
+type PriceRangeFilter = '' | PriceCategoryKey
+
+interface FrameItem extends Frame {
+  images?: string[]
+}
+
+const PRICE_CATEGORY_OPTIONS: {
+  value: PriceCategoryKey
+  label: string
+  min: number
+  max: number
+}[] = [
+  { value: '1900-5000', label: '1900–5000 RSD', min: 1900, max: 5000 },
+  { value: '5000-7500', label: '5000–7500 RSD', min: 5000, max: 7500 },
+  { value: '7500-15000', label: '7500–15000 RSD', min: 7500, max: 15000 },
+]
+
+const ANNABEL_LEE_IMAGES_REVERSED: string[] = [
+  '/frontendpublicframesannabel-lee-al-204-1.jpeg',
+  '/frontendpublicframesannabel-lee-al-204-2.jpeg',
+  '/frontendpublicframesannabel-lee-al-204-3.jpeg',
+]
+
+const TABU_IMAGES: string[] = [
+  '/frontendpublicframestabu-tb-101-1.jpeg',
+  '/frontendpublicframestabu-tb-101-2.jpeg',
+  '/frontendpublicframestabu-tb-101-3.jpeg',
+]
+
+const ANNABEL_LEE_UNISEX_IMAGES: string[] = [
+  '/frontendpublicframesannabel-lee-al-305-1.jpeg',
+  '/frontendpublicframesannabel-lee-al-305-2.jpeg',
+  '/frontendpublicframesannabel-lee-al-305-3.jpeg',
+]
+
+const TABU_CLIPON_IMAGES: string[] = [
+  '/frontendpublicframestabu-tb-205-1.jpeg',
+  '/frontendpublicframestabu-tb-205-2.jpg',
+]
+
+const ACTIONMAN_IMAGES: string[] = [
+  '/frontendpublicframesactionman-am-101-1.webp',
+  '/frontendpublicframesactionman-am-101-2.webp',
+]
+
+const ACTIONMAN_SET2_IMAGES: string[] = [
+  '/frontendpublicframesactionman-am-102-1.webp',
+]
+
+const FALLBACK_BRANDS: Brand[] = [
+  { id: 9901, name: 'Annabel Lee' },
+  { id: 9902, name: 'TABU' },
+  { id: 9903, name: 'ActionMan' },
+]
+
+const FALLBACK_FRAMES: FrameItem[] = [
+  {
+    id: 990001,
+    brand: 'Annabel Lee',
+    brand_id: 9901,
+    model: 'AL-204',
+    name: 'AL-204 Lila / Rose Gold',
+    model_code: 'AL-204',
+    category: 'Dioptrijski okviri',
+    category_id: 9901,
+    gender: 'ženski',
+    shape: 'Leptir / blago mačkasti',
+    material: 'Acetat + metalne ručkice',
+    frame_type: 'dioptrijski',
+    color: 'Prozirno lila / Rose Gold',
+    price_from: 5000,
+    price_to: 7500,
+    is_active: true,
+    is_available: true,
+    description: 'Ženski dioptrijski okvir Annabel Lee (5000–7500 RSD).',
+    image_url: ANNABEL_LEE_IMAGES_REVERSED[0],
+    images: ANNABEL_LEE_IMAGES_REVERSED,
+  },
+  {
+    id: 990002,
+    brand: 'TABU',
+    brand_id: 9902,
+    model: 'TB-101',
+    name: 'TB-101 Siva / Drvo',
+    model_code: 'TB-101',
+    category: 'Dioptrijski okviri',
+    category_id: 9901,
+    gender: 'muški',
+    shape: 'Pravougaoni',
+    material: 'Acetat + drveni umetak',
+    frame_type: 'dioptrijski',
+    color: 'Prozirno siva / Tamno drvo',
+    price_from: 5000,
+    price_to: 7500,
+    is_active: true,
+    is_available: true,
+    description:
+      'Muški dioptrijski okvir TABU (5000–7500 RSD) sa drvenim detaljem na ručkicama.',
+    image_url: TABU_IMAGES[0],
+    images: TABU_IMAGES,
+  },
+  {
+    id: 990003,
+    brand: 'Annabel Lee',
+    brand_id: 9901,
+    model: 'AL-305',
+    name: 'AL-305 Havana / Zlatno-siva',
+    model_code: 'AL-305',
+    category: 'Dioptrijski okviri',
+    category_id: 9901,
+    gender: 'unisex',
+    shape: 'Okrugli / pantos',
+    material: 'Acetat',
+    frame_type: 'dioptrijski',
+    color: 'Tamna havana / Zlatno-siva',
+    price_from: 5000,
+    price_to: 7500,
+    is_active: true,
+    is_available: true,
+    description:
+      'Unisex dioptrijski okvir Annabel Lee (5000–7500 RSD) sa dvobojnim acetatom i detaljem na ručkicama.',
+    image_url: ANNABEL_LEE_UNISEX_IMAGES[0],
+    images: ANNABEL_LEE_UNISEX_IMAGES,
+  },
+  {
+    id: 990004,
+    brand: 'TABU',
+    brand_id: 9902,
+    model: 'TB-205',
+    name: 'TB-205 Clip-on Zelena / Crna',
+    model_code: 'TB-205',
+    category: 'Clip-on okviri',
+    category_id: 9902,
+    gender: 'dečiji',
+    shape: 'Blago mačkasti / leptir',
+    material: 'Acetat + magnetni clip-on',
+    frame_type: 'clip-on',
+    color: 'Prozirno zelena / Crni clip-on',
+    price_from: 7500,
+    price_to: 15000,
+    is_active: true,
+    is_available: true,
+    description:
+      'Dečiji clip-on dioptrijski okvir TABU (7500–15000 RSD) sa magnetnim tamnim dodatkom za sunce.',
+    image_url: TABU_CLIPON_IMAGES[0],
+    images: TABU_CLIPON_IMAGES,
+  },
+  {
+    id: 990005,
+    brand: 'ActionMan',
+    brand_id: 9903,
+    model: 'AM-101',
+    name: 'AM-101 Plava / Narandžasta',
+    model_code: 'AM-101',
+    category: 'Dečiji okviri',
+    category_id: 9903,
+    gender: 'dečiji',
+    shape: 'Pravougaoni / zaobljeni',
+    material: 'Metal + plastične ručkice',
+    frame_type: 'dioptrijski',
+    color: 'Plava / Narandžasto-braon',
+    price_from: 1900,
+    price_to: 5000,
+    is_active: true,
+    is_available: true,
+    description:
+      'Dečiji dioptrijski okviri ActionMan (1900–5000 RSD), lagani i izdržljivi, dostupni uz originalnu futrolu.',
+    image_url: ACTIONMAN_IMAGES[0],
+    images: ACTIONMAN_IMAGES,
+  },
+  {
+    id: 990006,
+    brand: 'ActionMan',
+    brand_id: 9903,
+    model: 'AM-102',
+    name: 'AM-102 Crvena / Providna / Bela',
+    model_code: 'AM-102',
+    category: 'Dečiji okviri',
+    category_id: 9903,
+    gender: 'dečiji',
+    shape: 'Pravougaoni',
+    material: 'Acetat',
+    frame_type: 'dioptrijski',
+    color: 'Crvena / Providna / Bela',
+    price_from: 1900,
+    price_to: 5000,
+    is_active: true,
+    is_available: true,
+    description:
+      'Dečiji dioptrijski okviri ActionMan (1900–5000 RSD) u crvenoj, providnoj i beloj boji, dostupni uz originalnu futrolu.',
+    image_url: ACTIONMAN_SET2_IMAGES[0],
+    images: ACTIONMAN_SET2_IMAGES,
+  },
+]
+
 function getName(value: string | Brand | Category | undefined | null): string {
   if (!value) return ''
   return typeof value === 'string' ? value : value.name
+}
+
+function matchesPriceRange(frame: FrameItem, range: PriceRangeFilter): boolean {
+  if (!range) return true
+  const from = Number(frame.price_from)
+  const to = Number(frame.price_to) || from
+
+  if (range === '1900-5000') {
+    return from >= 1900 && from <= 5000
+  }
+  if (range === '5000-7500') {
+    return (from >= 5000 && from <= 7500) || (to >= 5000 && to <= 7500)
+  }
+  return from > 7500 && from <= 15000
 }
 
 const CROSS_SELL_ITEMS = [
@@ -40,7 +250,7 @@ const DEFAULT_REVIEWS: ReviewItem[] = [
 ]
 
 export function Frames() {
-  const [frames, setFrames] = useState<Frame[]>([])
+  const [frames, setFrames] = useState<FrameItem[]>([])
   const [brands, setBrands] = useState<Brand[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
@@ -50,6 +260,7 @@ export function Frames() {
   const [selectedBrand, setSelectedBrand] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('')
   const [selectedGender, setSelectedGender] = useState('')
+  const [selectedPriceRange, setSelectedPriceRange] = useState<PriceRangeFilter>('')
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>('default')
   const [onlyWishlist, setOnlyWishlist] = useState(false)
 
@@ -62,7 +273,8 @@ export function Frames() {
     }
   })
 
-  const [selectedFrame, setSelectedFrame] = useState<Frame | null>(null)
+  const [selectedFrame, setSelectedFrame] = useState<FrameItem | null>(null)
+  const [activeImageIdx, setActiveImageIdx] = useState(0)
   const [couponInput, setCouponInput] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null)
   const [couponError, setCouponError] = useState('')
@@ -82,7 +294,7 @@ export function Frames() {
     setLoading(true)
     Promise.all([api.get('/frames'), api.get('/brands'), api.get('/categories')])
       .then(([framesRes, brandsRes, catRes]) => {
-        const framesList: Frame[] = Array.isArray(framesRes.data)
+        const framesList: FrameItem[] = Array.isArray(framesRes.data)
           ? framesRes.data
           : framesRes.data.data ?? []
         const brandsList: Brand[] = Array.isArray(brandsRes.data)
@@ -92,13 +304,65 @@ export function Frames() {
           ? catRes.data
           : catRes.data.data ?? []
 
-        setFrames(framesList.filter((f) => f.is_available !== false))
-        setBrands(brandsList)
+        const available = framesList.filter(
+          (f) => f.is_available !== false && f.is_active !== false
+        )
+
+        const missingFallbacks = FALLBACK_FRAMES.filter(
+          (fb) =>
+            !available.some(
+              (f) =>
+                getName(f.brand).toLowerCase().includes(getName(fb.brand).toLowerCase()) &&
+                (f.model_code || f.model) === (fb.model_code || fb.model)
+            )
+        )
+
+        const mergedFrames: FrameItem[] = [
+          ...missingFallbacks,
+          ...available.map((f) => {
+            const brandLower = getName(f.brand).toLowerCase()
+            const code = (f.model_code || f.model || '').toUpperCase()
+            if (brandLower.includes('annabel lee') && code === 'AL-305') {
+              const imgs = f.images?.length ? f.images : ANNABEL_LEE_UNISEX_IMAGES
+              return { ...f, images: imgs, image_url: imgs[0] }
+            }
+            if (brandLower.includes('annabel lee')) {
+              const imgs = f.images?.length ? [...f.images].reverse() : ANNABEL_LEE_IMAGES_REVERSED
+              return { ...f, images: imgs, image_url: imgs[0] }
+            }
+            if (brandLower.includes('tabu') && code === 'TB-205') {
+              const imgs = f.images?.length ? f.images : TABU_CLIPON_IMAGES
+              return { ...f, images: imgs, image_url: imgs[0] }
+            }
+            if (brandLower.includes('tabu')) {
+              const imgs = f.images?.length ? f.images : TABU_IMAGES
+              return { ...f, images: imgs, image_url: imgs[0] }
+            }
+            if (brandLower.includes('actionman') && code === 'AM-102') {
+              const imgs = f.images?.length ? f.images : ACTIONMAN_SET2_IMAGES
+              return { ...f, images: imgs, image_url: imgs[0] }
+            }
+            if (brandLower.includes('actionman')) {
+              const imgs = f.images?.length ? f.images : ACTIONMAN_IMAGES
+              return { ...f, images: imgs, image_url: imgs[0] }
+            }
+            return f
+          }),
+        ]
+
+        const missingBrands = FALLBACK_BRANDS.filter(
+          (fb) => !brandsList.some((b) => b.name.toLowerCase().includes(fb.name.toLowerCase()))
+        )
+
+        setFrames(mergedFrames)
+        setBrands([...missingBrands, ...brandsList])
         setCategories(catList)
         setError('')
       })
       .catch(() => {
-        setError('Nije moguće učitati katalog okvira.')
+        setFrames(FALLBACK_FRAMES)
+        setBrands(FALLBACK_BRANDS)
+        setError('')
       })
       .finally(() => {
         setLoading(false)
@@ -125,9 +389,9 @@ export function Frames() {
     if (search.trim()) {
       const q = search.trim().toLowerCase()
       list = list.filter((f) => {
-        const text = `${f.name} ${f.model_code ?? ''} ${getName(f.brand)} ${getName(
-          f.category
-        )} ${f.material ?? ''} ${f.color ?? ''}`.toLowerCase()
+        const text = `${f.name ?? ''} ${f.model ?? ''} ${f.model_code ?? ''} ${getName(
+          f.brand
+        )} ${getName(f.category)} ${f.material ?? ''} ${f.color ?? ''}`.toLowerCase()
         return text.includes(q)
       })
     }
@@ -142,6 +406,10 @@ export function Frames() {
 
     if (selectedGender) {
       list = list.filter((f) => (f.gender || '').toLowerCase() === selectedGender.toLowerCase())
+    }
+
+    if (selectedPriceRange) {
+      list = list.filter((f) => matchesPriceRange(f, selectedPriceRange))
     }
 
     if (sortBy === 'price_asc') {
@@ -159,11 +427,13 @@ export function Frames() {
     selectedBrand,
     selectedCategory,
     selectedGender,
+    selectedPriceRange,
     sortBy,
   ])
 
-  const openFrameModal = (frame: Frame) => {
+  const openFrameModal = (frame: FrameItem) => {
     setSelectedFrame(frame)
+    setActiveImageIdx(0)
     setCouponInput('')
     setAppliedCoupon(null)
     setCouponError('')
@@ -218,7 +488,7 @@ export function Frames() {
     e.preventDefault()
     if (!selectedFrame) return
     setOrderNotice(
-      `Rezervacija za „${selectedFrame.name}” (${calculatedSummary.total.toLocaleString(
+      `Rezervacija za „${selectedFrame.name ?? selectedFrame.model ?? ''}” (${calculatedSummary.total.toLocaleString(
         'sr-RS'
       )} RSD, plaćanje: ${paymentMethod}) je zabeležena.`
     )
@@ -250,6 +520,8 @@ export function Frames() {
     setReviewComment('')
   }
 
+  const modalImages = selectedFrame?.images?.length ? selectedFrame.images : []
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -261,7 +533,7 @@ export function Frames() {
             Katalog okvira
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Filtrirajte okvire po brendu, kategoriji, polu i listi želja, uz preporuke i pogodnosti.
+            Filtrirajte okvire po brendu, kategoriji, polu, cenovnom rangu i listi želja.
           </p>
         </div>
 
@@ -278,7 +550,7 @@ export function Frames() {
         </button>
       </div>
 
-      <div className="mb-8 grid gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-8 grid gap-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6">
         <Input
           label="Pretraga"
           placeholder="Naziv, brend, šifra..."
@@ -330,6 +602,22 @@ export function Frames() {
             <option value="muški">Muški</option>
             <option value="ženski">Ženski</option>
             <option value="dečiji">Dečiji</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-slate-700">Kategorija cene</label>
+          <select
+            value={selectedPriceRange}
+            onChange={(e) => setSelectedPriceRange(e.target.value as PriceRangeFilter)}
+            className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-slate-800"
+          >
+            <option value="">Sve cene</option>
+            {PRICE_CATEGORY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -386,16 +674,47 @@ export function Frames() {
         onClose={() => setSelectedFrame(null)}
         title={
           selectedFrame
-            ? `${getName(selectedFrame.brand)} ${selectedFrame.name}`.trim()
+            ? `${getName(selectedFrame.brand)} ${selectedFrame.name ?? selectedFrame.model ?? ''}`.trim()
             : ''
         }
       >
         {selectedFrame && (
           <div className="space-y-5 text-sm text-slate-700">
+            {modalImages.length > 0 && (
+              <div className="space-y-2">
+                <img
+                  src={modalImages[activeImageIdx] ?? modalImages[0]}
+                  alt={`${selectedFrame.name ?? selectedFrame.model ?? 'Okvir'} - prikaz ${activeImageIdx + 1}`}
+                  className="h-56 w-full rounded-xl object-cover"
+                />
+                <div className="grid grid-cols-3 gap-2">
+                  {modalImages.map((src, idx) => (
+                    <button
+                      key={src}
+                      type="button"
+                      onClick={() => setActiveImageIdx(idx)}
+                      className={`overflow-hidden rounded-lg border ${
+                        activeImageIdx === idx
+                          ? 'border-teal-900 ring-2 ring-teal-900/20'
+                          : 'border-stone-200'
+                      }`}
+                    >
+                      <img
+                        src={src}
+                        alt={`Ugao ${idx + 1}`}
+                        className="h-16 w-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="rounded-xl bg-stone-50 p-3.5">
               <p className="text-xs text-slate-500">
                 {[
                   getName(selectedFrame.category),
+                  selectedFrame.gender,
                   selectedFrame.model_code ? `Šifra: ${selectedFrame.model_code}` : null,
                   selectedFrame.shape,
                   selectedFrame.material,
@@ -424,7 +743,7 @@ export function Frames() {
                   <div>
                     <p className="font-semibold text-slate-900">
                       {getName(upsellFrame.brand) ? `${getName(upsellFrame.brand)} ` : ''}
-                      {upsellFrame.name}
+                      {upsellFrame.name ?? upsellFrame.model ?? ''}
                     </p>
                     <p className="text-xs text-slate-600">
                       Od {Number(upsellFrame.price_from).toLocaleString('sr-RS')} RSD
