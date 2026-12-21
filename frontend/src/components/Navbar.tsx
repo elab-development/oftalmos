@@ -19,12 +19,14 @@ export function Navbar() {
     }`
 
   return (
-    <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-        <Link to="/" className="group flex items-center gap-2.5">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-teal-900 text-sm font-semibold tracking-wider text-amber-100 transition-transform group-hover:scale-105">
-            O
-          </span>
+    <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <Link to="/" className="group flex shrink-0 items-center gap-2.5">
+          <img
+  src="/oftalmos-logo.WEBP"
+  alt="Oftalmos logo"
+  className="h-10 w-auto shrink-0 rounded-lg object-contain transition-transform group-hover:scale-105"
+/>
           <div className="leading-tight">
             <span className="block text-lg font-semibold tracking-tight text-slate-900">
               Oftalmos
@@ -75,7 +77,7 @@ export function Navbar() {
           )}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           {!isAuthenticated ? (
             <>
               <Link
