@@ -72,4 +72,23 @@ class KatalogTest extends TestCase
         Mail::assertSent(NewsletterMail::class, 1);
         Mail::assertSent(NewsletterMail::class, fn ($mail) => $mail->hasTo('mladi@primer.test'));
     }
+
+    public function test_okvir_moze_imati_samo_ponudjene_cenovne_kategorije(): void
+    {
+        $admin = $this->korisnik('ADMIN');
+        $okvir = Frame::where('model_code', 'AL-204')->first();
+        $podaci = $okvir->only(['category_id', 'brand_id', 'name', 'shape', 'material', 'color', 'gender']);
+
+        foreach ([[1900, 5000], [5000, 7500], [7500, 15000]] as [$od, $do]) {
+            $cene = ['model_code' => 'NOVI-'.$od, 'price_from' => $od, 'price_to' => $do];
+            $this->actingAs($admin)->postJson('/api/frames', $podaci + $cene)->assertStatus(201);
+        }
+
+        foreach ([[2000, 3000], [1900, 15000], [5000, 5000]] as [$od, $do]) {
+            $cene = ['model_code' => 'AL-204', 'price_from' => $od, 'price_to' => $do];
+            $this->actingAs($admin)->putJson("/api/frames/{$okvir->id}", $podaci + $cene)->assertStatus(422);
+            $cene['model_code'] = 'LOS';
+            $this->actingAs($admin)->postJson('/api/frames', $podaci + $cene)->assertStatus(422);
+        }
+    }
 }

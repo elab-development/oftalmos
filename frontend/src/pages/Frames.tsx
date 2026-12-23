@@ -5,13 +5,7 @@ import { FrameCard } from '../components/FrameCard'
 import { Input } from '../components/Input'
 import type { Brand, Category, Frame } from '../types/models'
 import { usePageTitle } from '../usePageTitle'
-import { GENDERS } from '../utils'
-
-const PRICE_RANGES = [
-  { label: '1.900–5.000 RSD', min: 1900, max: 5000 },
-  { label: '5.000–7.500 RSD', min: 5000, max: 7500 },
-  { label: '7.500–15.000 RSD', min: 7500, max: 15000 },
-]
+import { GENDERS, PRICE_RANGES } from '../utils'
 
 function getName(value: string | Brand | Category | undefined | null): string {
   if (!value) return ''

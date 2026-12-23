@@ -55,3 +55,9 @@ export function getError(err: unknown, defaultMessage: string) {
   }
   return data?.message || defaultMessage
 }
+
+export const PRICE_RANGES = [
+  { label: '1.900–5.000 RSD', min: 1900, max: 5000 },
+  { label: '5.000–7.500 RSD', min: 5000, max: 7500 },
+  { label: '7.500–15.000 RSD', min: 7500, max: 15000 },
+]

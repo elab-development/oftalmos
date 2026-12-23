@@ -11,7 +11,7 @@ import { StatusBadge } from '../components/StatusBadge'
 import type { AdminStats, Brand, Category, Frame, Service, User } from '../types/models'
 import { NewsletterPanel } from '../components/NewsletterPanel'
 import { OrdersPanel } from '../components/OrdersPanel'
-import { GENDERS, getError } from '../utils'
+import { GENDERS, getError, PRICE_RANGES } from '../utils'
 import { usePageTitle } from '../usePageTitle'
 
 type AdminTab = 'services' | 'frames' | 'categories' | 'brands' | 'users' | 'orders' | 'newsletter'
@@ -35,8 +35,7 @@ interface FrameFormState {
   material: string
   color: string
   gender: string
-  price_from: string
-  price_to: string
+  price_range: string
   description: string
   is_available: boolean
   imageFile: File | null
@@ -59,8 +58,7 @@ const emptyFrameForm: FrameFormState = {
   material: '',
   color: '',
   gender: 'unisex',
-  price_from: '',
-  price_to: '',
+  price_range: '',
   description: '',
   is_available: true,
   imageFile: null,
@@ -206,8 +204,7 @@ export function AdminDashboard() {
       material: frm.material ?? '',
       color: frm.color ?? '',
       gender: frm.gender || 'unisex',
-      price_from: String(frm.price_from),
-      price_to: String(frm.price_to),
+      price_range: `${Number(frm.price_from)}-${Number(frm.price_to)}`,
       description: frm.description ?? '',
       is_available: Boolean(frm.is_available),
       imageFile: null,
@@ -223,6 +220,7 @@ export function AdminDashboard() {
     setFormError('')
     setSavingFrame(true)
     try {
+      const [priceFrom, priceTo] = frameForm.price_range.split('-')
       const formData = new FormData()
       formData.append('brand_id', frameForm.brand_id)
       formData.append('category_id', frameForm.category_id)
@@ -232,8 +230,8 @@ export function AdminDashboard() {
       formData.append('material', frameForm.material.trim())
       formData.append('color', frameForm.color.trim())
       formData.append('gender', frameForm.gender)
-      formData.append('price_from', frameForm.price_from)
-      formData.append('price_to', frameForm.price_to)
+      formData.append('price_from', priceFrom)
+      formData.append('price_to', priceTo)
       formData.append('description', frameForm.description.trim())
       formData.append('is_available', frameForm.is_available ? '1' : '0')
       if (frameForm.imageFile) {
@@ -707,20 +705,25 @@ export function AdminDashboard() {
                 ))}
               </select>
             </div>
-            <Input
-              label="Cena od (RSD) *"
-              required
-              type="number"
-              value={frameForm.price_from}
-              onChange={(e) => setFrameForm({ ...frameForm, price_from: e.target.value })}
-            />
-            <Input
-              label="Cena do (RSD) *"
-              required
-              type="number"
-              value={frameForm.price_to}
-              onChange={(e) => setFrameForm({ ...frameForm, price_to: e.target.value })}
-            />
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <label htmlFor="admin-frame-price" className="text-sm font-medium text-slate-700">
+                Cenovna kategorija *
+              </label>
+              <select
+                id="admin-frame-price"
+                required
+                value={frameForm.price_range}
+                onChange={(e) => setFrameForm({ ...frameForm, price_range: e.target.value })}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+              >
+                <option value="">Izaberite cenovnu kategoriju</option>
+                {PRICE_RANGES.map((r) => (
+                  <option key={r.label} value={`${r.min}-${r.max}`}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="flex flex-col gap-1">
